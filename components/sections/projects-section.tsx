@@ -2,16 +2,18 @@
 
 import * as React from "react"
 import Image from "next/image"
-import {
-  ArrowUpRight,
-  ExternalLink,
-  Maximize2,
-  Monitor,
-  Play,
-  Video,
-} from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { ArrowRight, ArrowUpRight, Monitor, Play, Video } from "lucide-react"
 
 import { GitHubIcon } from "@/components/brand-icons"
+import {
+  CircularCarousel,
+  type CarouselPreset,
+  type CircularCarouselItem,
+} from "@/components/motion/circular-carousel"
+import { DecryptedText } from "@/components/motion/decrypted-text"
+import { SpotlightCard } from "@/components/motion/spotlight-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -22,24 +24,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   PROJECTS,
-  type Project,
   type ProjectCategory,
   type ProjectStatus,
 } from "@/data/projects"
-import { gsap, MOTION, useGSAP } from "@/lib/gsap"
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap"
 import { cn } from "@/lib/utils"
 
 type FilterValue = "all" | ProjectCategory
@@ -50,6 +42,12 @@ const FILTER_OPTIONS: { value: FilterValue; label: string }[] = [
   { value: "full-stack", label: "Full-Stack" },
   { value: "frontend", label: "Frontend" },
   { value: "backend", label: "Backend" },
+]
+
+const PRESET_OPTIONS: { value: CarouselPreset; label: string }[] = [
+  { value: "cylinder", label: "Cylinder" },
+  { value: "orbit", label: "Orbit" },
+  { value: "panorama", label: "Panorama" },
 ]
 
 function getStatusBadge(status: ProjectStatus) {
@@ -74,11 +72,26 @@ function getStatusBadge(status: ProjectStatus) {
 }
 
 export function ProjectsSection() {
+  const router = useRouter()
   const sectionRef = React.useRef<HTMLElement>(null)
+  const hasFilteredRef = React.useRef(false)
   const [filter, setFilter] = React.useState<FilterValue>("all")
-  const [selectedProject, setSelectedProject] = React.useState<Project | null>(
-    null
+  const [preset, setPreset] = React.useState<CarouselPreset>("cylinder")
+  const [activeCarouselIndex, setActiveCarouselIndex] = React.useState(0)
+
+  const carouselItems = React.useMemo<CircularCarouselItem[]>(
+    () =>
+      PROJECTS.map((project) => ({
+        src: project.coverImage,
+        alt: `${project.title} — ${project.tagline}`,
+        title: project.title,
+        subtitle: project.metric ?? project.tagline,
+      })),
+    []
   )
+
+  const activeCarouselProject = PROJECTS[activeCarouselIndex] ?? PROJECTS[0]
+  const activeStatusBadge = getStatusBadge(activeCarouselProject.status)
 
   const filteredProjects = React.useMemo(() => {
     if (filter === "all") return PROJECTS
@@ -89,6 +102,109 @@ export function ProjectsSection() {
     () => {
       const mm = gsap.matchMedia()
       mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const heading = sectionRef.current?.querySelector(
+          "[data-projects-heading]"
+        )
+        const stage = sectionRef.current?.querySelector("[data-carousel-stage]")
+        const cards = sectionRef.current?.querySelectorAll(
+          "[data-project-card]"
+        )
+        const posters = sectionRef.current?.querySelectorAll(
+          "[data-poster-parallax]"
+        )
+
+        if (heading) {
+          gsap.fromTo(
+            heading,
+            { clipPath: "inset(0 0 100% 0)", y: 36, opacity: 0 },
+            {
+              clipPath: "inset(0 0 0% 0)",
+              y: 0,
+              opacity: 1,
+              duration: 0.8,
+              ease: "expo.out",
+              clearProps: "transform,opacity,clipPath",
+              scrollTrigger: {
+                trigger: heading,
+                start: "top 86%",
+                once: true,
+              },
+            }
+          )
+        }
+
+        if (stage) {
+          gsap.fromTo(
+            stage,
+            { y: 36, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.85,
+              ease: "expo.out",
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: stage,
+                start: "top 85%",
+                once: true,
+              },
+            }
+          )
+        }
+
+        if (cards && cards.length > 0) {
+          gsap.set(cards, { y: 64, scale: 0.94, opacity: 0 })
+          ScrollTrigger.batch(cards, {
+            start: "top 88%",
+            once: true,
+            onEnter: (batch) => {
+              gsap.to(batch, {
+                y: 0,
+                scale: 1,
+                opacity: 1,
+                duration: 0.8,
+                ease: "expo.out",
+                stagger: 0.12,
+                overwrite: true,
+                clearProps: "transform,opacity",
+              })
+            },
+          })
+        }
+
+        if (posters && posters.length > 0) {
+          for (const poster of posters) {
+            gsap.fromTo(
+              poster,
+              { yPercent: -6, scale: 1.08 },
+              {
+                yPercent: 6,
+                scale: 1.08,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: poster,
+                  start: "top bottom",
+                  end: "bottom top",
+                  scrub: true,
+                },
+              }
+            )
+          }
+        }
+      })
+    },
+    { scope: sectionRef }
+  )
+
+  useGSAP(
+    () => {
+      if (!hasFilteredRef.current) {
+        hasFilteredRef.current = true
+        return
+      }
+
+      const mm = gsap.matchMedia()
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
         const cards = sectionRef.current?.querySelectorAll(
           "[data-project-card]"
         )
@@ -96,24 +212,22 @@ export function ProjectsSection() {
 
         gsap.fromTo(
           cards,
-          { y: 18, opacity: 0 },
+          { y: 28, scale: 0.96, opacity: 0 },
           {
             y: 0,
+            scale: 1,
             opacity: 1,
-            duration: MOTION.duration.base,
-            ease: MOTION.ease.out,
-            stagger: MOTION.stagger.tight,
+            duration: 0.45,
+            ease: "expo.out",
+            stagger: 0.06,
             clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: MOTION.scrollStart,
-              once: true,
-            },
           }
         )
+
+        ScrollTrigger.refresh()
       })
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [filter] }
   )
 
   return (
@@ -124,10 +238,10 @@ export function ProjectsSection() {
       className="scroll-mt-24 border-b border-border py-24 md:py-32"
     >
       <div className="mx-auto max-w-6xl px-6 md:px-10">
-        <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div className="flex flex-col gap-3">
+        <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div className="flex flex-col gap-3" data-projects-heading>
             <span className="font-mono text-xs tracking-wider text-brand-secondary uppercase">
-              03 / Selected Work
+              <DecryptedText text="03 / Selected Work" />
             </span>
             <h2
               id="projects-heading"
@@ -136,10 +250,138 @@ export function ProjectsSection() {
               Shipped systems, products &amp; experiments.
             </h2>
             <p className="max-w-[60ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Click any card to expand full architecture notes, demo videos, and
-              live interactive previews.
+              Spin the 3D showcase or browse the index below. Click any focused
+              project to open its full case study, demo video, and live preview.
             </p>
           </div>
+
+          <div className="flex flex-col items-start gap-2 md:items-end">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              value={preset}
+              onValueChange={(value) => {
+                if (value) setPreset(value as CarouselPreset)
+              }}
+              aria-label="3D carousel layout preset"
+            >
+              {PRESET_OPTIONS.map((opt) => (
+                <ToggleGroupItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              Drag, scroll sideways, or click front card
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div
+        data-carousel-stage
+        className="relative h-[460px] w-full sm:h-[540px]"
+      >
+        <CircularCarousel
+          items={carouselItems}
+          preset={preset}
+          intro="rise"
+          cardWidth={310}
+          aspectRatio={16 / 10}
+          gap={30}
+          speed={12}
+          fadeColor="var(--background)"
+          innerShade={0.68}
+          cornerRadius={14}
+          captions
+          onChange={(index) => setActiveCarouselIndex(index)}
+          onItemClick={(_, index) => {
+            if (index === activeCarouselIndex) {
+              router.push(`/projects/${PROJECTS[index].id}`)
+            }
+          }}
+        />
+      </div>
+
+      <div className="mx-auto max-w-6xl px-6 md:px-10">
+        <div className="mt-4 flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant="outline"
+                className={cn(
+                  "font-mono text-[11px]",
+                  activeStatusBadge.className
+                )}
+              >
+                {activeStatusBadge.label}
+              </Badge>
+              {activeCarouselProject.metric && (
+                <Badge variant="secondary" className="font-mono text-[11px]">
+                  {activeCarouselProject.metric}
+                </Badge>
+              )}
+              <span className="font-mono text-xs text-muted-foreground">
+                {activeCarouselProject.role}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <h3 className="text-lg font-semibold tracking-tight text-foreground">
+                {activeCarouselProject.title}
+              </h3>
+              <span className="text-sm text-muted-foreground">
+                {activeCarouselProject.tagline}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {activeCarouselProject.repoUrl && (
+              <Button variant="ghost" size="sm" asChild>
+                <a
+                  href={activeCarouselProject.repoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <GitHubIcon data-icon="inline-start" />
+                  Code
+                </a>
+              </Button>
+            )}
+            {activeCarouselProject.liveUrl && (
+              <Button variant="outline" size="sm" asChild>
+                <a
+                  href={activeCarouselProject.liveUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Live
+                  <ArrowUpRight data-icon="inline-end" />
+                </a>
+              </Button>
+            )}
+            <Button size="sm" asChild>
+              <Link href={`/projects/${activeCarouselProject.id}`}>
+                {activeCarouselProject.media?.demoVideoUrl ? (
+                  <Video data-icon="inline-start" />
+                ) : (
+                  <ArrowRight data-icon="inline-start" />
+                )}
+                {activeCarouselProject.media?.demoVideoUrl
+                  ? "Watch Demo & Case Study"
+                  : "Open Case Study"}
+              </Link>
+            </Button>
+          </div>
+        </div>
+
+        <Separator className="my-8" />
+
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <h3 className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+            Complete Project Index ({filteredProjects.length})
+          </h3>
 
           <ToggleGroup
             type="single"
@@ -174,410 +416,169 @@ export function ProjectsSection() {
             const statusBadge = getStatusBadge(project.status)
             const hasVideo = Boolean(project.media?.demoVideoUrl)
             const hasPoster = Boolean(project.media?.posterImage)
+            const detailHref = `/projects/${project.id}`
 
             return (
-              <article key={project.id} data-project-card className="flex">
-                <Card
-                  className={cn(
-                    "flex w-full flex-col justify-between transition-colors duration-150 hover:ring-primary/40",
-                    hasPoster && "pt-0"
-                  )}
-                >
-                  {hasPoster && project.media?.posterImage && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProject(project)}
-                      aria-label={`Watch demo video and inspect ${project.title}`}
-                      className="group/poster relative aspect-video w-full overflow-hidden rounded-t-xl border-b border-border bg-muted text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <Image
-                        src={project.media.posterImage}
-                        alt={`${project.title} preview screenshot`}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 50vw"
-                        className="object-cover transition-transform duration-300 ease-[var(--ease-out-quart)] group-hover/poster:scale-[1.02]"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-background/85 via-background/20 to-transparent" />
-                      <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2">
-                        {hasVideo && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-background/85 px-2.5 py-1 font-mono text-[11px] font-medium text-foreground backdrop-blur-sm">
-                            <Play className="size-3 fill-brand-secondary text-brand-secondary" />
-                            Demo Video Ready
-                          </span>
-                        )}
-                        {project.media?.supportsLivePreview &&
-                          project.liveUrl && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-background/85 px-2.5 py-1 font-mono text-[11px] text-muted-foreground backdrop-blur-sm">
-                              <Monitor className="size-3 text-primary" />
-                              Live Preview
+              <article
+                key={project.id}
+                data-project-card
+                className="flex will-change-transform"
+              >
+                <SpotlightCard className="flex w-full">
+                  <Card
+                    className={cn(
+                      "flex w-full flex-col justify-between transition-colors duration-150 hover:ring-primary/45",
+                      hasPoster && "pt-0"
+                    )}
+                  >
+                    {hasPoster && project.media?.posterImage && (
+                      <Link
+                        href={detailHref}
+                        aria-label={`Open ${project.title} case study and demo video`}
+                        className="group/poster relative aspect-video w-full overflow-hidden rounded-t-xl border-b border-border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <div
+                          data-poster-parallax
+                          className="relative size-full will-change-transform"
+                        >
+                          <Image
+                            src={project.media.posterImage}
+                            alt={`${project.title} preview screenshot`}
+                            fill
+                            sizes="(max-width: 768px) 100vw, 50vw"
+                            className="object-cover transition-transform duration-300 ease-[var(--ease-out-quart)] group-hover/poster:scale-[1.03]"
+                          />
+                        </div>
+                        <div className="absolute inset-0 bg-gradient-to-t from-background/85 via-background/20 to-transparent" />
+                        <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2">
+                          {hasVideo && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-background/85 px-2.5 py-1 font-mono text-[11px] font-medium text-foreground backdrop-blur-sm">
+                              <Play className="size-3 fill-brand-secondary text-brand-secondary" />
+                              Demo Video Ready
                             </span>
                           )}
-                      </div>
-                    </button>
-                  )}
+                          {project.media?.supportsLivePreview &&
+                            project.liveUrl && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-background/85 px-2.5 py-1 font-mono text-[11px] text-muted-foreground backdrop-blur-sm">
+                                <Monitor className="size-3 text-primary" />
+                                Live Preview
+                              </span>
+                            )}
+                        </div>
+                      </Link>
+                    )}
 
-                  <CardHeader>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "font-mono text-[11px]",
-                            statusBadge.className
-                          )}
-                        >
-                          {statusBadge.label}
-                        </Badge>
-                        {project.metric && (
+                    <CardHeader>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Badge
-                            variant="secondary"
-                            className="font-mono text-[11px]"
+                            variant="outline"
+                            className={cn(
+                              "font-mono text-[11px]",
+                              statusBadge.className
+                            )}
                           >
-                            {project.metric}
+                            {statusBadge.label}
+                          </Badge>
+                          {project.metric && (
+                            <Badge
+                              variant="secondary"
+                              className="font-mono text-[11px]"
+                            >
+                              {project.metric}
+                            </Badge>
+                          )}
+                        </div>
+                        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                          {project.year}
+                        </span>
+                      </div>
+
+                      <CardTitle className="pt-1 text-xl font-semibold tracking-tight">
+                        <Link
+                          href={detailHref}
+                          className="transition-colors hover:text-primary focus-visible:underline focus-visible:outline-none"
+                        >
+                          {project.title}
+                        </Link>
+                      </CardTitle>
+                      <CardDescription>{project.tagline}</CardDescription>
+                    </CardHeader>
+
+                    <CardContent className="flex flex-1 flex-col justify-between gap-4">
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {project.summary}
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {project.techStack.slice(0, 6).map((tech) => (
+                          <Badge
+                            key={tech}
+                            variant="outline"
+                            className="font-mono text-[11px] text-muted-foreground"
+                          >
+                            {tech}
+                          </Badge>
+                        ))}
+                        {project.techStack.length > 6 && (
+                          <Badge
+                            variant="outline"
+                            className="font-mono text-[11px] text-muted-foreground"
+                          >
+                            +{project.techStack.length - 6}
                           </Badge>
                         )}
                       </div>
-                      <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                        {project.year}
-                      </span>
-                    </div>
+                    </CardContent>
 
-                    <CardTitle className="pt-1 text-xl font-semibold tracking-tight">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedProject(project)}
-                        className="text-left transition-colors hover:text-primary focus-visible:underline focus-visible:outline-none"
-                      >
-                        {project.title}
-                      </button>
-                    </CardTitle>
-                    <CardDescription>{project.tagline}</CardDescription>
-                  </CardHeader>
+                    <CardFooter className="justify-between gap-2">
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link href={detailHref}>
+                          {hasVideo ? (
+                            <Video data-icon="inline-start" />
+                          ) : (
+                            <ArrowRight data-icon="inline-start" />
+                          )}
+                          {hasVideo
+                            ? "Watch demo & case study"
+                            : "Open case study"}
+                        </Link>
+                      </Button>
 
-                  <CardContent className="flex flex-1 flex-col justify-between gap-4">
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {project.summary}
-                    </p>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {project.techStack.slice(0, 6).map((tech) => (
-                        <Badge
-                          key={tech}
-                          variant="outline"
-                          className="font-mono text-[11px] text-muted-foreground"
-                        >
-                          {tech}
-                        </Badge>
-                      ))}
-                      {project.techStack.length > 6 && (
-                        <Badge
-                          variant="outline"
-                          className="font-mono text-[11px] text-muted-foreground"
-                        >
-                          +{project.techStack.length - 6}
-                        </Badge>
-                      )}
-                    </div>
-                  </CardContent>
-
-                  <CardFooter className="justify-between gap-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSelectedProject(project)}
-                    >
-                      {hasVideo ? (
-                        <Video data-icon="inline-start" />
-                      ) : (
-                        <Maximize2 data-icon="inline-start" />
-                      )}
-                      {hasVideo ? "Watch demo & details" : "Inspect details"}
-                    </Button>
-
-                    <div className="flex items-center gap-1.5">
-                      {project.repoUrl && (
-                        <Button variant="ghost" size="icon-sm" asChild>
-                          <a
-                            href={project.repoUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={`${project.title} GitHub repository`}
-                          >
-                            <GitHubIcon />
-                          </a>
-                        </Button>
-                      )}
-                      {project.liveUrl && (
-                        <Button variant="outline" size="sm" asChild>
-                          <a
-                            href={project.liveUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Live
-                            <ArrowUpRight data-icon="inline-end" />
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                  </CardFooter>
-                </Card>
+                      <div className="flex items-center gap-1.5">
+                        {project.repoUrl && (
+                          <Button variant="ghost" size="icon-sm" asChild>
+                            <a
+                              href={project.repoUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={`${project.title} GitHub repository`}
+                            >
+                              <GitHubIcon />
+                            </a>
+                          </Button>
+                        )}
+                        {project.liveUrl && (
+                          <Button variant="outline" size="sm" asChild>
+                            <a
+                              href={project.liveUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Live
+                              <ArrowUpRight data-icon="inline-end" />
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+                    </CardFooter>
+                  </Card>
+                </SpotlightCard>
               </article>
             )
           })}
         </div>
       </div>
-
-      <Dialog
-        open={selectedProject !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelectedProject(null)
-        }}
-      >
-        <DialogContent className="max-h-[90svh] overflow-y-auto p-6 sm:max-w-4xl">
-          {selectedProject && (
-            <ProjectDetailContent
-              project={selectedProject}
-              onClose={() => setSelectedProject(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </section>
-  )
-}
-
-function ProjectDetailContent({
-  project,
-  onClose,
-}: {
-  project: Project
-  onClose: () => void
-}) {
-  const statusBadge = getStatusBadge(project.status)
-  const videoUrl = project.media?.demoVideoUrl
-  const posterImage = project.media?.posterImage
-  const screenshots = project.media?.screenshots ?? []
-  const canLivePreview = Boolean(
-    project.media?.supportsLivePreview && project.liveUrl
-  )
-
-  return (
-    <div className="flex flex-col gap-5">
-      <DialogHeader className="pr-8">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant="outline"
-            className={cn("font-mono text-[11px]", statusBadge.className)}
-          >
-            {statusBadge.label}
-          </Badge>
-          {project.metric && (
-            <Badge variant="secondary" className="font-mono text-[11px]">
-              {project.metric}
-            </Badge>
-          )}
-          <span className="font-mono text-xs text-muted-foreground">
-            {project.role} · {project.year}
-          </span>
-        </div>
-
-        <DialogTitle className="text-2xl font-bold tracking-tight">
-          {project.title}
-        </DialogTitle>
-        <DialogDescription className="text-sm sm:text-base">
-          {project.tagline}
-        </DialogDescription>
-      </DialogHeader>
-
-      {videoUrl && canLivePreview && project.liveUrl ? (
-        <Tabs defaultValue="demo" className="w-full">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <TabsList>
-              <TabsTrigger value="demo">
-                <Video />
-                Demo Video
-              </TabsTrigger>
-              <TabsTrigger value="preview">
-                <Monitor />
-                Live Preview
-              </TabsTrigger>
-            </TabsList>
-
-            <a
-              href={project.liveUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
-            >
-              <span>{project.liveUrl.replace("https://", "")}</span>
-              <ExternalLink className="size-3" />
-            </a>
-          </div>
-
-          <TabsContent value="demo" className="pt-2">
-            <ProjectVideoPlayer
-              key={project.id}
-              src={videoUrl}
-              poster={posterImage}
-              title={project.title}
-            />
-          </TabsContent>
-
-          <TabsContent value="preview" className="pt-2">
-            <ProjectLivePreview url={project.liveUrl} title={project.title} />
-          </TabsContent>
-        </Tabs>
-      ) : videoUrl ? (
-        <ProjectVideoPlayer
-          key={project.id}
-          src={videoUrl}
-          poster={posterImage}
-          title={project.title}
-        />
-      ) : canLivePreview && project.liveUrl ? (
-        <ProjectLivePreview url={project.liveUrl} title={project.title} />
-      ) : null}
-
-      {screenshots.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {screenshots.map((shot) => (
-            <figure
-              key={shot.src}
-              className="overflow-hidden rounded-lg border border-border bg-muted/40"
-            >
-              <Image
-                src={shot.src}
-                alt={shot.alt}
-                width={1280}
-                height={720}
-                className="aspect-video w-full object-cover"
-              />
-              {shot.caption && (
-                <figcaption className="px-3 py-1.5 font-mono text-xs text-muted-foreground">
-                  {shot.caption}
-                </figcaption>
-              )}
-            </figure>
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-col gap-3">
-        <p className="text-sm leading-relaxed text-foreground sm:text-base">
-          {project.summary}
-        </p>
-
-        <Separator />
-
-        <div className="flex flex-col gap-2.5">
-          <h4 className="font-mono text-xs tracking-wider text-primary uppercase">
-            Architecture &amp; Key Contributions
-          </h4>
-          <ul className="flex flex-col gap-2 text-sm leading-relaxed text-muted-foreground">
-            {project.highlights.map((item, idx) => (
-              <li key={idx} className="flex gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-secondary"
-                />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="flex flex-col gap-2 pt-1">
-          <h4 className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
-            Stack
-          </h4>
-          <div className="flex flex-wrap gap-1.5">
-            {project.techStack.map((tech) => (
-              <Badge key={tech} variant="secondary" className="font-mono">
-                {tech}
-              </Badge>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <DialogFooter className="-mx-6 mt-2 -mb-6 px-6 py-4">
-        <Button type="button" variant="outline" onClick={onClose}>
-          Close
-        </Button>
-        {project.repoUrl && (
-          <Button variant="secondary" asChild>
-            <a href={project.repoUrl} target="_blank" rel="noreferrer">
-              <GitHubIcon data-icon="inline-start" />
-              View Source
-            </a>
-          </Button>
-        )}
-        {project.liveUrl && (
-          <Button asChild>
-            <a href={project.liveUrl} target="_blank" rel="noreferrer">
-              Visit Live Site
-              <ArrowUpRight data-icon="inline-end" />
-            </a>
-          </Button>
-        )}
-      </DialogFooter>
-    </div>
-  )
-}
-
-function ProjectVideoPlayer({
-  src,
-  poster,
-  title,
-}: {
-  src: string
-  poster?: string
-  title: string
-}) {
-  return (
-    <div className="overflow-hidden rounded-lg border border-border bg-black">
-      <video
-        controls
-        playsInline
-        preload="metadata"
-        width={1280}
-        height={720}
-        poster={poster}
-        aria-label={`${title} product demo video`}
-        className="aspect-video w-full object-contain"
-      >
-        <source src={src} type="video/mp4" />
-      </video>
-    </div>
-  )
-}
-
-function ProjectLivePreview({ url, title }: { url: string; title: string }) {
-  return (
-    <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-background">
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/50 px-3 py-2">
-        <span className="truncate font-mono text-xs text-muted-foreground">
-          {url}
-        </span>
-        <Button variant="ghost" size="xs" asChild>
-          <a href={url} target="_blank" rel="noreferrer">
-            Open in new tab
-            <ExternalLink data-icon="inline-end" />
-          </a>
-        </Button>
-      </div>
-      <iframe
-        src={url}
-        title={`${title} live website preview`}
-        loading="lazy"
-        className="h-[380px] w-full bg-background sm:h-[430px]"
-      />
-      <p className="border-t border-border bg-muted/30 px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
-        If the target domain blocks embedded frames via CSP, use &ldquo;Open in
-        new tab&rdquo; above.
-      </p>
-    </div>
   )
 }

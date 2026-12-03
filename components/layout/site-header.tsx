@@ -2,6 +2,8 @@
 
 import * as React from "react"
 import Image from "next/image"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { Download, Menu } from "lucide-react"
 
 import { ThemeToggle } from "@/components/layout/theme-toggle"
@@ -19,10 +21,17 @@ import { SITE } from "@/data/site"
 import { cn } from "@/lib/utils"
 
 export function SiteHeader() {
+  const pathname = usePathname()
   const [activeId, setActiveId] = React.useState<string>("")
   const [sheetOpen, setSheetOpen] = React.useState(false)
 
+  const isProjectPage = pathname.startsWith("/projects")
+
   React.useEffect(() => {
+    if (pathname !== "/") {
+      return
+    }
+
     const sectionIds = SITE.navItems.map((item) => item.href.replace("#", ""))
     const elements = sectionIds
       .map((id) => document.getElementById(id))
@@ -46,13 +55,13 @@ export function SiteHeader() {
     }
 
     return () => observer.disconnect()
-  }, [])
+  }, [pathname])
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 md:px-10">
-        <a
-          href="#top"
+        <Link
+          href="/"
           className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Image
@@ -69,16 +78,16 @@ export function SiteHeader() {
           <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
             / {SITE.monogram}
           </span>
-        </a>
+        </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
           {SITE.navItems.map((item) => {
             const id = item.href.replace("#", "")
-            const isActive = activeId === id
+            const isActive = isProjectPage ? id === "projects" : activeId === id
             return (
-              <a
+              <Link
                 key={item.href}
-                href={item.href}
+                href={`/${item.href}`}
                 aria-current={isActive ? "location" : undefined}
                 className={cn(
                   "rounded-md px-3 py-1.5 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -88,7 +97,7 @@ export function SiteHeader() {
                 )}
               >
                 {item.label}
-              </a>
+              </Link>
             )
           })}
         </nav>
@@ -111,7 +120,7 @@ export function SiteHeader() {
           )}
 
           <Button size="sm" asChild className="hidden sm:inline-flex">
-            <a href="#contact">Get in Touch</a>
+            <Link href="/#contact">Get in Touch</Link>
           </Button>
 
           <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
@@ -146,9 +155,9 @@ export function SiteHeader() {
                 className="flex flex-col gap-1"
               >
                 {SITE.navItems.map((item, idx) => (
-                  <a
+                  <Link
                     key={item.href}
-                    href={item.href}
+                    href={`/${item.href}`}
                     onClick={() => setSheetOpen(false)}
                     className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                   >
@@ -156,7 +165,7 @@ export function SiteHeader() {
                     <span className="font-mono text-xs text-muted-foreground">
                       0{idx + 1}
                     </span>
-                  </a>
+                  </Link>
                 ))}
               </nav>
 
@@ -174,9 +183,9 @@ export function SiteHeader() {
                   </Button>
                 )}
                 <Button asChild>
-                  <a href="#contact" onClick={() => setSheetOpen(false)}>
+                  <Link href="/#contact" onClick={() => setSheetOpen(false)}>
                     Get in Touch
-                  </a>
+                  </Link>
                 </Button>
               </div>
             </SheetContent>
