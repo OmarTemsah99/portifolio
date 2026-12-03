@@ -1,0 +1,42 @@
+"use client"
+
+import * as React from "react"
+import { gsap, useGSAP } from "@/lib/gsap"
+
+export function ScrollProgress() {
+  const barRef = React.useRef<HTMLDivElement>(null)
+
+  useGSAP(() => {
+    const mm = gsap.matchMedia()
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (!barRef.current) return
+
+      gsap.fromTo(
+        barRef.current,
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: document.documentElement,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.15,
+          },
+        }
+      )
+    })
+  }, [])
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-transparent"
+    >
+      <div
+        ref={barRef}
+        className="h-full w-full origin-left scale-x-0 bg-gradient-to-r from-primary to-brand-secondary"
+      />
+    </div>
+  )
+}
