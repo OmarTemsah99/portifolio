@@ -32,8 +32,8 @@ export const SITE = {
   email: "omartemsah99@gmail.com",
   phone: "+20 114 439 6699",
   phoneHref: "+201144396699",
-  // Drop your updated PDF in public/Omar-Temsah-CV.pdf and set "/Omar-Temsah-CV.pdf"
-  resumeUrl: null as string | null,
+  // CV PDF placed in public/Omar-Temsah-CV.pdf
+  resumeUrl: "/Omar-Temsah-CV.pdf" as string | null,
   socials: {
     github: {
       label: "GitHub",

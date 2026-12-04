@@ -1,13 +1,29 @@
 "use client"
 
 import * as React from "react"
-import { ArrowDownRight } from "lucide-react"
 
 import { useLenis } from "@/components/editorial/lenis-provider"
+import { AnimateIcon } from "@/components/motion/animate-icon"
+import {
+  AnimatedArrowDownRightIcon,
+  AnimatedDownloadIcon,
+  CircuitSvgIcon,
+  FrontendCraftIcon,
+  HardwareGearIcon,
+  TerminalSvgIcon,
+} from "@/components/motion/animated-icons"
 import { AnimatedLogo } from "@/components/motion/animated-logo"
 import { DecryptedText } from "@/components/motion/decrypted-text"
+import { EditorialButton } from "@/components/motion/editorial-button"
 import { SITE } from "@/data/site"
 import { gsap, useGSAP } from "@/lib/gsap"
+
+const STACK_STAGE_ICONS = [
+  HardwareGearIcon,
+  CircuitSvgIcon,
+  TerminalSvgIcon,
+  FrontendCraftIcon,
+] as const
 
 export function EditorialHero() {
   const sectionRef = React.useRef<HTMLElement>(null)
@@ -228,20 +244,34 @@ export function EditorialHero() {
               {SITE.hero.lead}
             </p>
 
-            <div data-hero-meta className="flex shrink-0 items-center gap-3">
-              <a
+            <div
+              data-hero-meta
+              className="flex shrink-0 flex-wrap items-center gap-3"
+            >
+              <EditorialButton
+                variant="primary"
+                size="md"
                 href="#projects"
                 onClick={(event) => {
                   event.preventDefault()
                   scrollTo("#projects")
                 }}
-                data-magnetic
-                data-cursor="OPEN"
-                className="inline-flex items-center gap-2 border border-primary bg-primary px-5 py-3 font-mono text-xs font-semibold tracking-widest text-primary-foreground uppercase transition-transform duration-150 hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.97]"
-              >
-                <span>Selected Work</span>
-                <ArrowDownRight className="size-4" />
-              </a>
+                label="Selected Work"
+                iconRight={<AnimatedArrowDownRightIcon />}
+                magnetic
+              />
+
+              {SITE.resumeUrl && (
+                <EditorialButton
+                  variant="outline"
+                  size="md"
+                  href={SITE.resumeUrl}
+                  download="Omar-Temsah-CV.pdf"
+                  label="Download CV"
+                  iconLeft={<AnimatedDownloadIcon />}
+                  magnetic
+                />
+              )}
             </div>
           </div>
         </div>
@@ -267,28 +297,36 @@ export function EditorialHero() {
               STACK TRACE // HARDWARE TO CLOUD
             </div>
             <div className="divide-y divide-border">
-              {SITE.hero.stackProgression.map((step) => (
-                <div
-                  key={step.layer}
-                  data-hero-cell
-                  className="flex flex-col gap-0.5 px-5 py-3 md:px-8"
-                >
-                  <span className="font-mono text-[11px] font-medium tracking-wider text-brand-secondary uppercase">
-                    <DecryptedText
-                      text={step.layer}
-                      animateOn="hover"
-                      effect="scramble"
-                      hoverRadius={70}
-                      speed={35}
-                      maxIterations={8}
-                      scrambleColor="var(--primary)"
-                    />
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {step.summary}
-                  </span>
-                </div>
-              ))}
+              {SITE.hero.stackProgression.map((step, idx) => {
+                const StageIcon = STACK_STAGE_ICONS[idx] ?? FrontendCraftIcon
+                return (
+                  <AnimateIcon
+                    key={step.layer}
+                    animateOnHover
+                    animateOnView
+                    data-hero-cell
+                    className="group flex items-start gap-3.5 px-5 py-3.5 transition-colors duration-150 hover:bg-card/40 md:px-8"
+                  >
+                    <StageIcon className="mt-0.5 size-5 shrink-0" />
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-mono text-[11px] font-medium tracking-wider text-brand-secondary uppercase">
+                        <DecryptedText
+                          text={step.layer}
+                          animateOn="hover"
+                          effect="scramble"
+                          hoverRadius={70}
+                          speed={35}
+                          maxIterations={8}
+                          scrambleColor="var(--primary)"
+                        />
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {step.summary}
+                      </span>
+                    </div>
+                  </AnimateIcon>
+                )
+              })}
             </div>
           </div>
         </div>

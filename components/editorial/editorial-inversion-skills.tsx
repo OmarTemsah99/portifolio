@@ -2,10 +2,32 @@
 
 import * as React from "react"
 
+import { AnimateIcon } from "@/components/motion/animate-icon"
+import {
+  type AnimatedIconProps,
+  CircuitSvgIcon,
+  CodeBracketsSvgIcon,
+  DatabaseSvgIcon,
+  FrontendCraftIcon,
+  ShieldCheckSvgIcon,
+  TerminalSvgIcon,
+} from "@/components/motion/animated-icons"
 import { DecryptedText } from "@/components/motion/decrypted-text"
 import { LEADERSHIP } from "@/data/experience"
 import { CERTIFICATIONS, SKILL_GROUPS } from "@/data/skills"
 import { gsap, useGSAP } from "@/lib/gsap"
+
+const DISCIPLINE_ICONS: Record<
+  string,
+  React.ComponentType<AnimatedIconProps>
+> = {
+  Languages: CodeBracketsSvgIcon,
+  Frontend: FrontendCraftIcon,
+  "Backend & APIs": TerminalSvgIcon,
+  "Databases & ORMs": DatabaseSvgIcon,
+  "Embedded & IoT": CircuitSvgIcon,
+  "DevOps & Quality": ShieldCheckSvgIcon,
+}
 
 export function EditorialInversionSkills() {
   const sectionRef = React.useRef<HTMLElement>(null)
@@ -96,33 +118,45 @@ export function EditorialInversionSkills() {
 
         {/* Full-Width Swiss Discipline Rows */}
         <div className="divide-y divide-background/15 border-b border-background/15">
-          {SKILL_GROUPS.map((group, idx) => (
-            <div
-              key={group.category}
-              data-skill-row
-              className="grid grid-cols-1 transition-colors duration-150 hover:bg-background/[0.04] md:grid-cols-12"
-            >
-              <div className="flex items-baseline justify-between gap-4 px-5 py-6 md:col-span-4 md:border-r md:border-background/15 md:px-10 md:py-8">
-                <h3 className="font-sans text-lg font-bold tracking-tight text-background md:text-xl">
-                  {group.category}
-                </h3>
-                <span className="font-mono text-xs text-background/70 tabular-nums">
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 px-5 py-6 md:col-span-8 md:px-10 md:py-8">
-                {group.items.map((item) => (
-                  <span
-                    key={item}
-                    className="border border-background/20 bg-background/10 px-3 py-1.5 font-mono text-xs tracking-wider text-background uppercase"
-                  >
-                    {item}
+          {SKILL_GROUPS.map((group, idx) => {
+            const DisciplineIcon =
+              DISCIPLINE_ICONS[group.category] ?? CodeBracketsSvgIcon
+            return (
+              <AnimateIcon
+                key={group.category}
+                animateOnHover
+                animateOnView
+                data-skill-row
+                className="group grid grid-cols-1 transition-colors duration-150 hover:bg-background/[0.04] md:grid-cols-12"
+              >
+                <div className="flex items-center justify-between gap-4 px-5 py-6 md:col-span-4 md:border-r md:border-background/15 md:px-10 md:py-8">
+                  <div className="flex items-center gap-3">
+                    <DisciplineIcon
+                      inverted
+                      className="size-5 shrink-0 text-background/85"
+                    />
+                    <h3 className="font-sans text-lg font-bold tracking-tight text-background md:text-xl">
+                      {group.category}
+                    </h3>
+                  </div>
+                  <span className="font-mono text-xs text-background/70 tabular-nums">
+                    {String(idx + 1).padStart(2, "0")}
                   </span>
-                ))}
-              </div>
-            </div>
-          ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 px-5 py-6 md:col-span-8 md:px-10 md:py-8">
+                  {group.items.map((item) => (
+                    <span
+                      key={item}
+                      className="border border-background/20 bg-background/10 px-3 py-1.5 font-mono text-xs tracking-wider text-background uppercase transition-colors duration-150 hover:bg-background hover:text-foreground"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </AnimateIcon>
+            )
+          })}
         </div>
 
         {/* 2-Column Hairline Ledger: Leadership & Certifications */}

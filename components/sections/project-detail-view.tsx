@@ -3,12 +3,19 @@
 import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowLeft, ArrowRight, ArrowUpRight, Video } from "lucide-react"
 
 import { GitHubIcon } from "@/components/brand-icons"
 import { useLenis } from "@/components/editorial/lenis-provider"
+import { AnimateIcon } from "@/components/motion/animate-icon"
+import {
+  AnimatedArrowLeftIcon,
+  AnimatedArrowRightIcon,
+  AnimatedArrowUpRightIcon,
+  AnimatedVideoIcon,
+} from "@/components/motion/animated-icons"
 import { AnimatedLogo } from "@/components/motion/animated-logo"
 import { DecryptedText } from "@/components/motion/decrypted-text"
+import { EditorialButton } from "@/components/motion/editorial-button"
 import type { Project, ProjectStatus } from "@/data/projects"
 import { SITE } from "@/data/site"
 import { gsap, useGSAP } from "@/lib/gsap"
@@ -301,10 +308,9 @@ export function ProjectDetailView({
           <Link
             href="/#projects"
             data-magnetic
-            data-cursor="BACK"
             className="group inline-flex items-center gap-2 font-mono text-xs tracking-widest text-foreground uppercase transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <ArrowLeft className="size-3.5 transition-transform duration-150 group-hover:-translate-x-0.5" />
+            <AnimatedArrowLeftIcon className="size-3.5" />
             <span>Back to Work</span>
           </Link>
 
@@ -449,41 +455,42 @@ export function ProjectDetailView({
                 target="_blank"
                 rel="noreferrer"
                 data-magnetic
-                data-cursor="OPEN"
-                className="group flex items-center justify-between bg-primary px-5 py-4 font-mono text-xs font-semibold tracking-widest text-primary-foreground uppercase transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:px-8"
+                className="group relative flex items-center justify-between overflow-hidden bg-primary px-5 py-4 font-mono text-xs font-semibold tracking-widest text-primary-foreground uppercase transition-transform duration-150 before:absolute before:inset-0 before:origin-bottom before:scale-y-0 before:bg-foreground before:transition-transform before:duration-250 before:ease-[var(--ease-out-quart)] hover:before:scale-y-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.985] md:px-8"
               >
-                <span>Visit Live Site</span>
-                <ArrowUpRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <span className="relative z-10 transition-colors duration-200 group-hover:text-background">
+                  Visit Live Site
+                </span>
+                <AnimatedArrowUpRightIcon className="relative z-10 transition-colors duration-200 group-hover:text-background" />
               </a>
             )}
             {externalDemoUrl && (
-              <a
-                href={externalDemoUrl}
-                target="_blank"
-                rel="noreferrer"
-                data-cursor="OPEN"
-                className="group flex items-center justify-between bg-card/60 px-5 py-4 font-mono text-xs font-medium tracking-widest text-foreground uppercase transition-colors hover:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:px-8"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Video className="size-3.5 text-brand-secondary" />
-                  Watch External Demo
-                </span>
-                <ArrowUpRight className="size-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
-              </a>
+              <AnimateIcon animateOnHover asSpan>
+                <a
+                  href={externalDemoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group relative flex items-center justify-between overflow-hidden bg-card/60 px-5 py-4 font-mono text-xs font-medium tracking-widest text-foreground uppercase transition-transform duration-150 before:absolute before:inset-0 before:origin-bottom before:scale-y-0 before:bg-primary before:transition-transform before:duration-250 before:ease-[var(--ease-out-quart)] hover:before:scale-y-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.985] md:px-8"
+                >
+                  <span className="relative z-10 inline-flex items-center gap-2 transition-colors duration-200 group-hover:text-primary-foreground">
+                    <AnimatedVideoIcon className="size-3.5" />
+                    Watch External Demo
+                  </span>
+                  <AnimatedArrowUpRightIcon className="relative z-10 text-muted-foreground transition-colors duration-200 group-hover:text-primary-foreground" />
+                </a>
+              </AnimateIcon>
             )}
             {project.repoUrl && (
               <a
                 href={project.repoUrl}
                 target="_blank"
                 rel="noreferrer"
-                data-cursor="OPEN"
-                className="group flex items-center justify-between bg-card/40 px-5 py-4 font-mono text-xs font-medium tracking-widest text-foreground uppercase transition-colors hover:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:px-8"
+                className="group relative flex items-center justify-between overflow-hidden bg-card/40 px-5 py-4 font-mono text-xs font-medium tracking-widest text-foreground uppercase transition-transform duration-150 before:absolute before:inset-0 before:origin-bottom before:scale-y-0 before:bg-primary before:transition-transform before:duration-250 before:ease-[var(--ease-out-quart)] hover:before:scale-y-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.985] md:px-8"
               >
-                <span className="inline-flex items-center gap-2">
+                <span className="relative z-10 inline-flex items-center gap-2 transition-colors duration-200 group-hover:text-primary-foreground">
                   <GitHubIcon className="size-3.5" />
                   View Source on GitHub
                 </span>
-                <ArrowUpRight className="size-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+                <AnimatedArrowUpRightIcon className="relative z-10 text-muted-foreground transition-colors duration-200 group-hover:text-primary-foreground" />
               </a>
             )}
           </div>
@@ -783,7 +790,7 @@ export function ProjectDetailView({
           className="group flex flex-col justify-between gap-3 px-5 py-8 transition-colors hover:bg-card/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:px-10 md:py-12"
         >
           <span className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase">
-            <ArrowLeft className="size-3.5 transition-transform duration-150 group-hover:-translate-x-1" />
+            <AnimatedArrowLeftIcon className="size-3.5" />
             Previous System
           </span>
           <div>
@@ -803,7 +810,7 @@ export function ProjectDetailView({
         >
           <span className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase">
             Next System
-            <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-1" />
+            <AnimatedArrowRightIcon className="size-3.5" />
           </span>
           <div>
             <span className="block font-sans text-2xl font-bold tracking-tight text-foreground transition-colors group-hover:text-primary md:text-3xl">
@@ -831,22 +838,20 @@ export function ProjectDetailView({
         </div>
 
         <div className="flex flex-wrap items-center gap-5">
-          <Link
+          <EditorialButton
+            variant="ghost"
+            size="sm"
             href="/#projects"
-            data-cursor="WORK"
-            className="font-mono text-xs tracking-widest text-foreground uppercase underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            All Projects
-          </Link>
+            label="All Projects"
+          />
 
-          <button
-            type="button"
+          <EditorialButton
+            variant="ghost"
+            size="sm"
             onClick={() => scrollTo(0)}
-            data-cursor="TOP"
-            className="font-mono text-xs tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            Back to Top ↑
-          </button>
+            label="Back to Top"
+            iconRight={<AnimatedArrowUpRightIcon className="-rotate-45" />}
+          />
         </div>
       </footer>
     </div>

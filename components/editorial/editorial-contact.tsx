@@ -1,13 +1,19 @@
 "use client"
 
 import * as React from "react"
-import { ArrowUpRight, Check, Copy, RotateCcw } from "lucide-react"
 
 import { GitHubIcon, LinkedInIcon } from "@/components/brand-icons"
 import { useLenis } from "@/components/editorial/lenis-provider"
 import { REPLAY_INTRO_EVENT } from "@/components/editorial/ott-preloader"
+import {
+  AnimatedArrowUpRightIcon,
+  AnimatedCopyCheckIcon,
+  AnimatedDownloadIcon,
+  AnimatedRotateIcon,
+} from "@/components/motion/animated-icons"
 import { AnimatedLogo } from "@/components/motion/animated-logo"
 import { DecryptedText } from "@/components/motion/decrypted-text"
+import { EditorialButton } from "@/components/motion/editorial-button"
 import { SITE } from "@/data/site"
 import { gsap, useGSAP } from "@/lib/gsap"
 
@@ -110,18 +116,9 @@ export function EditorialContact() {
           <span className="text-muted-foreground">
             CLICK TO COPY DIRECT EMAIL
           </span>
-          <span className="inline-flex items-center gap-1.5 text-brand-secondary">
-            {copiedField === "email" ? (
-              <>
-                <Check className="size-3.5" />
-                COPIED TO CLIPBOARD
-              </>
-            ) : (
-              <>
-                <Copy className="size-3.5" />
-                READY TO COPY
-              </>
-            )}
+          <span className="inline-flex items-center gap-2 text-brand-secondary">
+            <AnimatedCopyCheckIcon copied={copiedField === "email"} />
+            {copiedField === "email" ? "COPIED TO CLIPBOARD" : "READY TO COPY"}
           </span>
         </div>
 
@@ -148,15 +145,28 @@ export function EditorialContact() {
           />
         </button>
 
-        <div className="mt-6 flex flex-wrap items-center gap-4">
-          <a
+        <div className="mt-6 flex flex-wrap items-center gap-3 sm:gap-4">
+          <EditorialButton
+            variant="primary"
+            size="md"
             href={`mailto:${SITE.email}`}
-            data-cursor="OPEN"
-            className="inline-flex items-center gap-2 border border-primary bg-primary px-4 py-2 font-mono text-xs font-semibold tracking-widest text-primary-foreground uppercase transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <span>Open Mail Client</span>
-            <ArrowUpRight className="size-3.5" />
-          </a>
+            label="Open Mail Client"
+            iconRight={<AnimatedArrowUpRightIcon />}
+            magnetic
+          />
+
+          {SITE.resumeUrl && (
+            <EditorialButton
+              variant="outline"
+              size="md"
+              href={SITE.resumeUrl}
+              download="Omar-Temsah-CV.pdf"
+              label="Download CV"
+              iconLeft={<AnimatedDownloadIcon />}
+              magnetic
+            />
+          )}
+
           <span className="font-mono text-xs text-muted-foreground">
             {SITE.availability}
           </span>
@@ -175,7 +185,6 @@ export function EditorialContact() {
           <div className="flex items-baseline justify-between gap-2">
             <a
               href={`tel:${SITE.phoneHref}`}
-              data-cursor="OPEN"
               className="font-mono text-sm font-semibold text-foreground tabular-nums transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {SITE.phone}
@@ -183,7 +192,6 @@ export function EditorialContact() {
             <button
               type="button"
               onClick={() => copyValue(SITE.phoneHref, "phone")}
-              data-cursor="COPY"
               className="font-mono text-[11px] text-brand-secondary uppercase underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {copiedField === "phone" ? "COPIED" : "COPY"}
@@ -203,7 +211,7 @@ export function EditorialContact() {
               <GitHubIcon className="size-3.5 text-foreground" />
               GITHUB
             </span>
-            <ArrowUpRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <AnimatedArrowUpRightIcon className="size-3.5 text-muted-foreground group-hover:text-foreground" />
           </div>
           <span className="font-mono text-sm font-medium text-foreground">
             @OmarTemsah99
@@ -222,7 +230,7 @@ export function EditorialContact() {
               <LinkedInIcon className="size-3.5 text-primary" />
               LINKEDIN
             </span>
-            <ArrowUpRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <AnimatedArrowUpRightIcon className="size-3.5 text-muted-foreground group-hover:text-foreground" />
           </div>
           <span className="font-mono text-sm font-medium text-foreground">
             omar-temsah
@@ -254,24 +262,21 @@ export function EditorialContact() {
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <button
-            type="button"
+          <EditorialButton
+            variant="outline"
+            size="sm"
             onClick={handleReplayIntro}
-            data-cursor="REPLAY"
-            className="inline-flex items-center gap-2 border border-border px-3.5 py-2 font-mono text-xs tracking-widest text-foreground uppercase transition-colors duration-150 hover:border-brand-secondary hover:text-brand-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.97]"
-          >
-            <RotateCcw className="size-3.5" />
-            <span>Replay Intro</span>
-          </button>
+            label="Replay Intro"
+            iconLeft={<AnimatedRotateIcon />}
+          />
 
-          <button
-            type="button"
+          <EditorialButton
+            variant="ghost"
+            size="sm"
             onClick={() => scrollTo(0)}
-            data-cursor="TOP"
-            className="font-mono text-xs tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            Back to Top ↑
-          </button>
+            label="Back to Top"
+            iconRight={<AnimatedArrowUpRightIcon className="-rotate-45" />}
+          />
         </div>
       </footer>
     </section>

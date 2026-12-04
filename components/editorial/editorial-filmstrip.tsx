@@ -2,11 +2,15 @@
 
 import * as React from "react"
 import Image from "next/image"
-import Link from "next/link"
-import { ArrowRight, Play } from "lucide-react"
 
 import { useLenis } from "@/components/editorial/lenis-provider"
+import {
+  AnimatedArrowRightIcon,
+  AnimatedArrowUpRightIcon,
+  AnimatedPlayIcon,
+} from "@/components/motion/animated-icons"
 import { DecryptedText } from "@/components/motion/decrypted-text"
+import { EditorialButton } from "@/components/motion/editorial-button"
 import { PROJECTS, type Project } from "@/data/projects"
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap"
 import { cn } from "@/lib/utils"
@@ -88,7 +92,7 @@ function FilmstripMedia({ project, isActive }: FilmstripMediaProps) {
         </span>
         {hasVideo && (
           <span className="inline-flex items-center gap-1.5 border border-brand-secondary/50 bg-background/85 px-2.5 py-1 font-mono text-[10px] tracking-widest text-brand-secondary uppercase backdrop-blur-sm">
-            <Play className="size-2.5 fill-current" />
+            <AnimatedPlayIcon active={shouldPlay} />
             {shouldPlay ? "REEL ACTIVE" : "HOVER REEL"}
           </span>
         )}
@@ -283,7 +287,6 @@ export function EditorialFilmstrip() {
                       onClick={() => handleJumpToFrame(idx)}
                       aria-label={`Jump to ${project.title}`}
                       aria-current={isCurrent ? "true" : undefined}
-                      data-cursor="JUMP"
                       className={cn(
                         "px-2 py-1 font-mono text-[11px] tabular-nums transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                         isCurrent
@@ -383,27 +386,25 @@ export function EditorialFilmstrip() {
                         ))}
                       </div>
 
-                      <div className="flex items-center justify-between gap-4">
-                        <Link
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <EditorialButton
+                          variant="primary"
+                          size="md"
                           href={`/projects/${project.id}`}
-                          data-magnetic
-                          data-cursor="VIEW CASE"
-                          className="group inline-flex items-center gap-2 border border-primary bg-primary px-4 py-2.5 font-mono text-xs font-semibold tracking-widest text-primary-foreground uppercase transition-transform duration-150 hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.97]"
-                        >
-                          <span>View Case Study</span>
-                          <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
-                        </Link>
+                          label="View Case Study"
+                          iconRight={<AnimatedArrowRightIcon />}
+                          magnetic
+                        />
 
                         {project.liveUrl && (
-                          <a
+                          <EditorialButton
+                            variant="ghost"
+                            size="sm"
                             href={project.liveUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            data-cursor="OPEN"
-                            className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                          >
-                            Live URL
-                          </a>
+                            external
+                            label="Live URL"
+                            iconRight={<AnimatedArrowUpRightIcon />}
+                          />
                         )}
                       </div>
                     </div>

@@ -3,11 +3,15 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu } from "lucide-react"
 
 import { useLenis } from "@/components/editorial/lenis-provider"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
+import {
+  AnimatedDownloadIcon,
+  AnimatedMenuIcon,
+} from "@/components/motion/animated-icons"
 import { AnimatedLogo } from "@/components/motion/animated-logo"
+import { EditorialButton } from "@/components/motion/editorial-button"
 import { ScrollProgress } from "@/components/motion/scroll-progress"
 import { Button } from "@/components/ui/button"
 import {
@@ -139,7 +143,6 @@ export function EditorialHeader() {
               event.preventDefault()
               scrollTo(0)
             }}
-            data-cursor={isHome ? "TOP" : "HOME"}
             className="flex items-center gap-2.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <AnimatedLogo variant="compact" />
@@ -175,7 +178,6 @@ export function EditorialHeader() {
                 href={linkHref}
                 onClick={(event) => handleNavClick(event, item.href)}
                 aria-current={isActive ? "location" : undefined}
-                data-cursor="OPEN"
                 className={cn(
                   "group flex items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] tracking-wider uppercase transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
@@ -199,7 +201,20 @@ export function EditorialHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
+          {SITE.resumeUrl && (
+            <EditorialButton
+              variant="outline"
+              size="sm"
+              href={SITE.resumeUrl}
+              target="_blank"
+              label="CV"
+              ariaLabel="Open Omar Temsah CV PDF"
+              iconLeft={<AnimatedDownloadIcon className="size-3.5" />}
+              className="hidden sm:inline-flex"
+            />
+          )}
+
           <ThemeToggle />
 
           <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
@@ -211,7 +226,7 @@ export function EditorialHeader() {
                 className="md:hidden"
                 aria-label="Open navigation menu"
               >
-                <Menu className="size-4" />
+                <AnimatedMenuIcon open={sheetOpen} />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="flex flex-col gap-6 p-6">
@@ -246,6 +261,19 @@ export function EditorialHeader() {
                   )
                 })}
               </nav>
+
+              {SITE.resumeUrl && (
+                <EditorialButton
+                  variant="outline"
+                  size="md"
+                  href={SITE.resumeUrl}
+                  download="Omar-Temsah-CV.pdf"
+                  label="Download CV"
+                  iconLeft={<AnimatedDownloadIcon />}
+                  className="w-full"
+                  onClick={() => setSheetOpen(false)}
+                />
+              )}
             </SheetContent>
           </Sheet>
         </div>
