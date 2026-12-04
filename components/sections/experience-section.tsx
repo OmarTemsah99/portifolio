@@ -2,7 +2,12 @@
 
 import * as React from "react"
 
+import {
+  CircuitSvgIcon,
+  HardwareGearIcon,
+} from "@/components/motion/animated-icons"
 import { DecryptedText } from "@/components/motion/decrypted-text"
+import { EngineerNote } from "@/components/providers/chaos-mode-provider"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { EXPERIENCE, LEADERSHIP } from "@/data/experience"
@@ -145,6 +150,10 @@ export function ExperienceSection() {
           >
             From prototypes &amp; PCBs to production web platforms.
           </h2>
+          <EngineerNote>
+            Five years moving up the abstraction ladder: 3D-printer mechanics →
+            ESP32 C++ firmware → full-stack TypeScript &amp; Senior Frontend.
+          </EngineerNote>
         </div>
 
         <ol
@@ -188,8 +197,10 @@ export function ExperienceSection() {
                       </Badge>
                     )}
                   </div>
-                  <p className="text-sm font-medium text-primary">
-                    {item.company}
+                  <p className="inline-flex items-center gap-2 text-sm font-medium text-primary">
+                    {item.id === "somnia" && <CircuitSvgIcon />}
+                    {item.id === "facktorem" && <HardwareGearIcon />}
+                    <span>{item.company}</span>
                   </p>
                 </div>
 

@@ -1,5 +1,4 @@
-import Image from "next/image"
-
+import { AnimatedLogo } from "@/components/motion/animated-logo"
 import { Separator } from "@/components/ui/separator"
 import { SITE } from "@/data/site"
 
@@ -11,13 +10,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-10 md:px-10">
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <Image
-              src="/logo.webp"
-              alt={`${SITE.name} monogram`}
-              width={36}
-              height={20}
-              className="h-5 w-auto object-contain"
-            />
+            <AnimatedLogo variant="compact" />
             <div className="flex flex-col">
               <span className="text-sm font-medium text-foreground">
                 {SITE.fullName}
@@ -51,11 +44,19 @@ export function SiteFooter() {
             >
               Email
             </a>
-            <span className="hidden font-mono text-xs text-muted-foreground sm:inline-flex sm:items-center sm:gap-1.5">
-              <span>Theme:</span>
-              <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] text-foreground">
-                D
-              </kbd>
+            <span className="hidden font-mono text-xs text-muted-foreground sm:inline-flex sm:items-center sm:gap-2">
+              <span className="inline-flex items-center gap-1">
+                Theme
+                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] text-foreground">
+                  D
+                </kbd>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                Notes
+                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] text-foreground">
+                  N
+                </kbd>
+              </span>
             </span>
           </div>
         </div>

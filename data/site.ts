@@ -78,7 +78,7 @@ export const SITE = {
     metrics: [
       { value: "4+ yrs", label: "Hardware to cloud" },
       { value: "-40%", label: "Firmware latency" },
-      { value: "8", label: "Shipped systems" },
+      { value: "5", label: "Production systems" },
     ],
   },
   about: {

@@ -1,9 +1,10 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Geist, JetBrains_Mono } from "next/font/google"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { SITE } from "@/data/site"
+import { SITE_URL, SITE_URL_OBJECT } from "@/lib/site-url"
 import { cn } from "@/lib/utils"
 import "./globals.css"
 
@@ -17,26 +18,74 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
 })
 
+const SITE_DESCRIPTION =
+  "Senior Frontend & Full-Stack Software Engineer in New Cairo shipping production TypeScript platforms with Next.js, NestJS, GraphQL, AI/MCP workflows, and ESP32 embedded systems."
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#05080E" },
+    { media: "(prefers-color-scheme: light)", color: "#FAFCFE" },
+  ],
+  colorScheme: "dark light",
+}
+
 export const metadata: Metadata = {
-  title: `${SITE.name} — ${SITE.role}`,
-  description:
-    "Full-Stack Software Engineer in New Cairo specializing in Next.js, NestJS, GraphQL, TypeScript, AI workflows, and ESP32 embedded systems.",
+  metadataBase: SITE_URL_OBJECT,
+  title: {
+    default: `${SITE.name} — ${SITE.role}`,
+    template: `%s — ${SITE.name}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: `${SITE.name} Portfolio`,
+  authors: [{ name: SITE.fullName, url: SITE_URL }],
+  creator: SITE.fullName,
+  publisher: SITE.fullName,
+  alternates: {
+    canonical: "/",
+  },
+  category: "technology",
   keywords: [
     "Omar Temsah",
     "Omar Tarek Temsah",
-    "Full-Stack Software Engineer",
     "Senior Frontend Developer",
+    "Full-Stack Software Engineer",
     "Next.js",
     "NestJS",
     "GraphQL",
     "TypeScript",
+    "AI Workflows",
+    "MCP Server",
     "Embedded Systems",
+    "ESP32",
   ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   openGraph: {
-    title: `${SITE.name} — ${SITE.role}`,
-    description:
-      "Chaotic curiosity. Systematic execution. Full-stack TypeScript, NestJS, GraphQL, and embedded IoT engineering.",
     type: "website",
+    locale: "en_US",
+    url: "/",
+    siteName: `${SITE.name} (${SITE.monogram})`,
+    title: `${SITE.name} — ${SITE.role}`,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE.name} — ${SITE.role}`,
+    description: SITE_DESCRIPTION,
+  },
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
   },
 }
 

@@ -1,13 +1,15 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Download, Menu } from "lucide-react"
 
 import { ThemeToggle } from "@/components/layout/theme-toggle"
+import { ChaosSparkIcon } from "@/components/motion/animated-icons"
+import { AnimatedLogo } from "@/components/motion/animated-logo"
 import { ScrollProgress } from "@/components/motion/scroll-progress"
+import { useChaosMode } from "@/components/providers/chaos-mode-provider"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -17,11 +19,17 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { SITE } from "@/data/site"
 import { cn } from "@/lib/utils"
 
 export function SiteHeader() {
   const pathname = usePathname()
+  const { notesMode, toggleNotesMode } = useChaosMode()
   const [activeId, setActiveId] = React.useState<string>("")
   const [sheetOpen, setSheetOpen] = React.useState(false)
 
@@ -64,14 +72,7 @@ export function SiteHeader() {
           href="/"
           className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Image
-            src="/logo.webp"
-            alt={`${SITE.name} monogram logo`}
-            width={36}
-            height={20}
-            priority
-            className="h-5 w-auto object-contain"
-          />
+          <AnimatedLogo variant="compact" />
           <span className="text-sm font-semibold tracking-tight text-foreground">
             {SITE.name}
           </span>
@@ -102,7 +103,33 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant={notesMode ? "secondary" : "ghost"}
+                size="sm"
+                aria-pressed={notesMode}
+                onClick={toggleNotesMode}
+                className={cn(
+                  "hidden font-mono text-xs sm:inline-flex",
+                  notesMode &&
+                    "border border-brand-secondary/50 text-brand-secondary"
+                )}
+              >
+                <ChaosSparkIcon active={notesMode} data-icon="inline-start" />
+                Notes
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              <span>Engineer margin notes</span>
+              <kbd className="rounded bg-background/20 px-1 py-0.5 font-mono text-[10px]">
+                N
+              </kbd>
+            </TooltipContent>
+          </Tooltip>
+
           <ThemeToggle />
 
           {SITE.resumeUrl && (
@@ -138,13 +165,7 @@ export function SiteHeader() {
             <SheetContent side="right" className="flex flex-col gap-6 p-6">
               <SheetHeader className="p-0 text-left">
                 <SheetTitle className="flex items-center gap-2.5">
-                  <Image
-                    src="/logo.webp"
-                    alt={`${SITE.name} logo`}
-                    width={32}
-                    height={18}
-                    className="h-4 w-auto object-contain"
-                  />
+                  <AnimatedLogo variant="compact" />
                   <span>{SITE.name}</span>
                 </SheetTitle>
                 <SheetDescription>{SITE.role}</SheetDescription>
@@ -170,6 +191,15 @@ export function SiteHeader() {
               </nav>
 
               <div className="mt-auto flex flex-col gap-2">
+                <Button
+                  type="button"
+                  variant={notesMode ? "secondary" : "outline"}
+                  aria-pressed={notesMode}
+                  onClick={toggleNotesMode}
+                >
+                  <ChaosSparkIcon active={notesMode} data-icon="inline-start" />
+                  {notesMode ? "Notes Mode: ON" : "Notes Mode: OFF"}
+                </Button>
                 {SITE.resumeUrl && (
                   <Button variant="outline" asChild>
                     <a

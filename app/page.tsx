@@ -1,27 +1,63 @@
-import { SiteFooter } from "@/components/layout/site-footer"
-import { SiteHeader } from "@/components/layout/site-header"
-import { VelocityMarquee } from "@/components/motion/velocity-marquee"
-import { AboutSection } from "@/components/sections/about-section"
-import { ContactSection } from "@/components/sections/contact-section"
-import { ExperienceSection } from "@/components/sections/experience-section"
-import { HeroSection } from "@/components/sections/hero-section"
-import { ProjectsSection } from "@/components/sections/projects-section"
-import { SkillsSection } from "@/components/sections/skills-section"
+import { EditorialPortfolioShell } from "@/components/editorial/editorial-portfolio-shell"
+import { SITE } from "@/data/site"
+import { SITE_URL } from "@/lib/site-url"
+
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": `${SITE_URL}/#person`,
+      name: SITE.name,
+      alternateName: SITE.fullName,
+      jobTitle: "Senior Frontend & Full-Stack Software Engineer",
+      description: SITE.hero.lead,
+      url: SITE_URL,
+      email: `mailto:${SITE.email}`,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "New Cairo",
+        addressCountry: "EG",
+      },
+      sameAs: [SITE.socials.github.href, SITE.socials.linkedin.href],
+      alumniOf: SITE.about.education.map((edu) => ({
+        "@type": "EducationalOrganization",
+        name: edu.institution,
+      })),
+      knowsAbout: [
+        "Next.js",
+        "React",
+        "TypeScript",
+        "NestJS",
+        "GraphQL",
+        "PostgreSQL",
+        "Prisma ORM",
+        "Model Context Protocol (MCP)",
+        "GSAP",
+        "ESP32",
+        "Embedded C/C++",
+      ],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: `${SITE.name} — ${SITE.role}`,
+      author: { "@id": `${SITE_URL}/#person` },
+    },
+  ],
+}
 
 export default function Page() {
   return (
-    <div className="flex min-h-svh flex-col">
-      <SiteHeader />
-      <main id="main-content" className="flex-1 overflow-x-clip">
-        <HeroSection />
-        <VelocityMarquee />
-        <AboutSection />
-        <ExperienceSection />
-        <ProjectsSection />
-        <SkillsSection />
-        <ContactSection />
-      </main>
-      <SiteFooter />
-    </div>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c"),
+        }}
+      />
+      <EditorialPortfolioShell />
+    </>
   )
 }

@@ -11,9 +11,8 @@ export interface ProjectScreenshot {
 
 export interface ProjectMedia {
   demoVideoUrl?: string
-  posterImage?: string
+  externalDemoUrl?: string
   screenshots?: ProjectScreenshot[]
-  supportsLivePreview?: boolean
 }
 
 export interface ArchitectureNote {
@@ -58,7 +57,7 @@ export const PROJECTS: Project[] = [
     featured: true,
     liveUrl: "https://logyxcode.dev",
     metric: "34-Tool MCP Server",
-    coverImage: "/projects/logyxcode-poster.webp",
+    coverImage: "/projects/logyxcode-cover.webp",
     techStack: [
       "Next.js",
       "NestJS",
@@ -105,8 +104,6 @@ export const PROJECTS: Project[] = [
     ],
     media: {
       demoVideoUrl: "/projects/logyxcode-demo.mp4",
-      posterImage: "/projects/logyxcode-poster.webp",
-      supportsLivePreview: true,
     },
   },
   {
@@ -122,7 +119,7 @@ export const PROJECTS: Project[] = [
     featured: true,
     liveUrl: "https://thruoo.com",
     metric: "Full Enterprise CRM",
-    coverImage: "/projects/thruoo-poster.webp",
+    coverImage: "/projects/thruoo-cover.webp",
     techStack: [
       "Next.js",
       "TypeScript",
@@ -169,9 +166,69 @@ export const PROJECTS: Project[] = [
     ],
     media: {
       demoVideoUrl: "/projects/thruoo-demo.mp4",
-      posterImage: "/projects/thruoo-poster.webp",
-      supportsLivePreview: true,
     },
+  },
+  {
+    id: "alsakiti",
+    title: "Al-Sakiti Medical Center",
+    tagline:
+      "Bilingual clinic platform, booking engine & 20-module admin suite",
+    summary:
+      "Production healthcare platform built as a freelance engagement for Doctor Ahmed Al Sakiti Medical Center in Oman—uniting a bilingual Arabic/English patient portal, online appointment booking with Thawani payments, and a 20-module staff control center.",
+    category: "production",
+    status: "live",
+    year: "2026",
+    role: "Freelance Frontend Engineer",
+    featured: true,
+    liveUrl: "https://alsakiti.com/",
+    metric: "RTL/LTR + 20 Admin Modules",
+    coverImage: "/projects/alsakiti-cover.webp",
+    techStack: [
+      "Next.js",
+      "TypeScript",
+      "Tailwind CSS",
+      "shadcn/ui",
+      "TanStack Query",
+      "Zustand",
+      "Zod",
+      "Ably",
+      "Framer Motion",
+    ],
+    highlights: [
+      "Engineered a full Arabic (RTL) and English (LTR) patient portal using logical CSS properties, dynamic clinics/specialties/doctors directories, and SEO metadata/sitemaps.",
+      "Built the multi-step appointment booking engine with real-time slot availability, service pricing in OMR, patient portals/consents, and Thawani payment verification.",
+      "Delivered a 20-module internal staff dashboard covering Control Center, Duty Roster, Scheduling, Leads, Payments, AI Knowledge Base, Reminders, and Ably real-time WhatsApp/Instagram inbox.",
+    ],
+    challenge:
+      "The medical center needed a cohesive digital platform bridging public Arabic/English patient booking with real-time clinic scheduling, online payments, omnichannel WhatsApp/Instagram patient conversations, and granular RBAC staff operations.",
+    solution:
+      "Architected a Next.js 16 App Router platform separating TanStack Query server state from Zustand UI/booking/auth state, paired with React Hook Form + Zod validation, logical RTL/LTR Tailwind v4 styling, and Ably real-time messaging against a Laravel Sanctum API.",
+    architectureNotes: [
+      {
+        title: "Bilingual RTL/LTR Patient Portal",
+        detail:
+          "Arabic-first RTL and English LTR layouts built with CSS logical properties, dark/light theme support, and live clinic schedules, services, and doctor profiles.",
+      },
+      {
+        title: "Multi-Step Booking & Thawani Payments",
+        detail:
+          "Zustand-driven wizard with live slot availability, conflict handling (409), Thawani payment verification callbacks, and booking confirmations.",
+      },
+      {
+        title: "20-Module Staff Control Center",
+        detail:
+          "Role-gated internal suite for Patients, Appointments, Duty Roster, Leads, Payments & Refunds, Reminders, Analytics, and Content management.",
+      },
+      {
+        title: "Ably Live Chat & AI Knowledge",
+        detail:
+          "Real-time omnichannel WhatsApp/Instagram conversation handover powered by Ably alongside an internal clinical AI knowledge base.",
+      },
+    ],
+    outcomes: [
+      "Shipped live at alsakiti.com serving patients across Ibri, Oman in both Arabic and English.",
+      "Replaced fragmented manual booking and inquiries with an end-to-end digital patient and staff workflow.",
+    ],
   },
   {
     id: "primotel",
@@ -183,7 +240,7 @@ export const PROJECTS: Project[] = [
     status: "live",
     year: "2026",
     role: "Senior Frontend Developer · Go..Go! Grow",
-    liveUrl: "https://primotel.com",
+    liveUrl: "https://primotel.com/en",
     metric: "Booking + Branch CMS",
     coverImage: "/projects/primotel-cover.webp",
     techStack: [
@@ -280,200 +337,6 @@ export const PROJECTS: Project[] = [
     outcomes: [
       "Significantly reduced manual onboarding entry and processing time through automated CV/Iqama parsing.",
       "Improved verification reliability and full sales-call traceability inside the platform.",
-    ],
-  },
-  {
-    id: "issue-tracker",
-    title: "Issue-Tracker",
-    tagline: "Collaborative engineering triage & analytics board",
-    summary:
-      "Full-featured Next.js issue tracker with Google OAuth, role-based assignment, real-time Chart.js status telemetry, optimistic updates, and a Markdown issue editor.",
-    category: "full-stack",
-    status: "open-source",
-    year: "2025",
-    role: "Full-Stack Engineer",
-    repoUrl: "https://github.com/OmarTemsah99/issue-tracker",
-    metric: "OAuth + Optimistic UI",
-    coverImage: "/projects/issue-tracker-cover.webp",
-    techStack: [
-      "Next.js",
-      "TypeScript",
-      "Prisma",
-      "MySQL",
-      "NextAuth.js",
-      "TanStack Query",
-      "Chart.js",
-      "Radix UI",
-    ],
-    highlights: [
-      "Modeled relational issue, user, and assignment schemas with Prisma ORM over MySQL.",
-      "Secured workflows with NextAuth Google OAuth and role-gated mutations alongside TanStack Query optimistic updates.",
-      "Equipped issue creation with a rich Markdown editor, multi-column sorting, status filters, and live summary charts.",
-    ],
-    challenge:
-      "Engineering teams need responsive triage tools where filtering, assigning owners, and inspecting issue velocity feel instantaneous without sacrificing relational data integrity or auth security.",
-    solution:
-      "Built a full-stack Next.js application with Prisma + MySQL, Google OAuth via NextAuth.js, optimistic mutations powered by TanStack Query, and accessible Radix UI + Tailwind primitives.",
-    architectureNotes: [
-      {
-        title: "Relational Prisma + MySQL Schema",
-        detail:
-          "Clean issue, status, and user-assignment relations with server-side filtering, pagination, and multi-column sorting.",
-      },
-      {
-        title: "Auth & Optimistic Mutations",
-        detail:
-          "Google OAuth session guarding paired with TanStack Query optimistic updates so status and assignee changes reflect immediately.",
-      },
-      {
-        title: "Markdown & Live Telemetry",
-        detail:
-          "Rich Markdown issue descriptions paired with a real-time Chart.js status breakdown dashboard.",
-      },
-    ],
-    outcomes: [
-      "Delivered a complete collaborative issue triage workflow with zero-lag optimistic updates.",
-      "Open-sourced full codebase with clean Prisma migrations and type-safe API routes.",
-    ],
-  },
-  {
-    id: "task-manager",
-    title: "Task-Manager App",
-    tagline: "MERN team productivity & reporting platform",
-    summary:
-      "Full-stack task management web app built on MERN + TypeScript featuring JWT RBAC authentication, Recharts performance analytics, file attachments, and ExcelJS exports.",
-    category: "full-stack",
-    status: "open-source",
-    year: "2025",
-    role: "Full-Stack Engineer",
-    repoUrl: "https://github.com/OmarTemsah99/TASKMANAGER",
-    metric: "RBAC + ExcelJS Export",
-    coverImage: "/projects/task-manager-cover.webp",
-    techStack: [
-      "React",
-      "TypeScript",
-      "Node.js",
-      "Express",
-      "MongoDB",
-      "Zustand",
-      "Recharts",
-      "ExcelJS",
-    ],
-    highlights: [
-      "Implemented JWT authentication and role-based access control across Express REST APIs and Zustand client state.",
-      "Added Multer file upload pipelines for task deliverables and ExcelJS export generation for management reporting.",
-      "Visualized team completion throughput and workload distribution using interactive Recharts views.",
-    ],
-    challenge:
-      "Small teams often juggle task assignments in chat and deliverables in folders, making progress tracking and stakeholder reporting manual and error-prone.",
-    solution:
-      "Engineered a MERN + TypeScript workspace centralizing role-gated task assignment, Multer attachment handling, Recharts analytics, and one-click ExcelJS report generation.",
-    architectureNotes: [
-      {
-        title: "JWT Role-Based Access",
-        detail:
-          "Express middleware enforcing admin vs member permissions backed by MongoDB models and Zustand client auth state.",
-      },
-      {
-        title: "Attachments & ExcelJS Pipeline",
-        detail:
-          "Multer upload handling for task deliverables combined with formatted ExcelJS workbook exports.",
-      },
-      {
-        title: "Interactive Analytics",
-        detail:
-          "Recharts visualizations tracking task status distribution and team velocity over time.",
-      },
-    ],
-    outcomes: [
-      "Centralized task tracking, deliverable uploads, and spreadsheet reporting in one full-stack MERN app.",
-      "Maintained end-to-end TypeScript safety across React client state and backend contracts.",
-    ],
-  },
-  {
-    id: "game-hub",
-    title: "Game-Hub",
-    tagline: "Responsive multi-API game discovery explorer",
-    summary:
-      "Fast game discovery interface consuming public gaming APIs with instant search, platform and genre filtering, and React Query client caching.",
-    category: "frontend",
-    status: "live",
-    year: "2024",
-    role: "Frontend Engineer",
-    liveUrl: "https://game-hub-zeta-lime.vercel.app",
-    repoUrl: "https://github.com/OmarTemsah99/game-hub",
-    metric: "Cached Multi-Facet UI",
-    coverImage: "/projects/game-hub-cover.webp",
-    techStack: [
-      "React",
-      "TypeScript",
-      "Zustand",
-      "TanStack Query",
-      "Axios",
-      "Chakra UI",
-    ],
-    highlights: [
-      "Integrated multiple public game catalog endpoints with Axios and TanStack Query infinite pagination and caching.",
-      "Managed filter, sort, and search state cleanly via Zustand without prop drilling.",
-    ],
-    challenge:
-      "Browsing large public game catalogs with combined genre, platform, sort, and search filters easily degrades into redundant network requests and prop-drilled state.",
-    solution:
-      "Paired Zustand filter stores with TanStack Query's keyed caching and infinite queries over Axios, wrapped in a responsive Chakra UI grid.",
-    architectureNotes: [
-      {
-        title: "Zustand + TanStack Query Sync",
-        detail:
-          "Centralized query-parameter state driving cache-aware API fetches and infinite scroll pagination.",
-      },
-      {
-        title: "Responsive Discovery Grid",
-        detail:
-          "Adaptive card layout with platform icon mapping, critic score badges, and instant search filtering.",
-      },
-    ],
-    outcomes: [
-      "Eliminated redundant catalog refetches through structured React Query cache keys.",
-      "Deployed live on Vercel for instant browsing across desktop and mobile.",
-    ],
-  },
-  {
-    id: "vidly-api",
-    title: "Vidly Backend API",
-    tagline: "TDD-tested modular Node.js rental service",
-    summary:
-      "RESTful backend architecture for a movie rental platform built with Express middleware pipelines, schema validation, admin authorization, and Jest test coverage.",
-    category: "backend",
-    status: "open-source",
-    year: "2024",
-    role: "Backend Engineer",
-    repoUrl: "https://github.com/OmarTemsah99/vidly",
-    metric: "~70% Jest TDD Coverage",
-    coverImage: "/projects/vidly-api-cover.webp",
-    techStack: ["Node.js", "Express", "MongoDB", "Mongoose", "Jest", "JWT"],
-    highlights: [
-      "Structured modular Express route handlers, error-handling middleware, and Joi/Mongoose validation layers.",
-      "Applied test-driven development with Jest unit and integration suites reaching ~70% core logic coverage.",
-    ],
-    challenge:
-      "Movie rental workflows involve interdependent inventory, customer validation, transactional rentals/returns, and role-protected admin routes that break easily without strict contracts.",
-    solution:
-      "Architected a layered Express + MongoDB REST API driven by Jest unit and integration tests, isolating validation, auth, and error handling into composable middleware.",
-    architectureNotes: [
-      {
-        title: "Middleware & Auth Pipeline",
-        detail:
-          "Composable JWT authentication, admin authorization, ObjectId validation, and centralized async error middleware.",
-      },
-      {
-        title: "TDD Integration Suite",
-        detail:
-          "Jest unit and endpoint integration tests verifying rentals, returns, permissions, and validation edge cases.",
-      },
-    ],
-    outcomes: [
-      "Achieved ~70% Jest test coverage across core rental and auth logic.",
-      "Established clean, production-style Express separation of concerns.",
     ],
   },
 ]

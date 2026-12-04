@@ -1,10 +1,9 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowRight, ArrowUpRight, Monitor, Play, Video } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Video } from "lucide-react"
 
 import { GitHubIcon } from "@/components/brand-icons"
 import {
@@ -13,35 +12,21 @@ import {
   type CircularCarouselItem,
 } from "@/components/motion/circular-carousel"
 import { DecryptedText } from "@/components/motion/decrypted-text"
-import { SpotlightCard } from "@/components/motion/spotlight-card"
+import { EngineerNote } from "@/components/providers/chaos-mode-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import {
-  PROJECTS,
-  type ProjectCategory,
-  type ProjectStatus,
-} from "@/data/projects"
-import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap"
+import { PROJECTS, type ProjectStatus } from "@/data/projects"
+import { gsap, useGSAP } from "@/lib/gsap"
 import { cn } from "@/lib/utils"
 
-type FilterValue = "all" | ProjectCategory
+type FilterValue = "all" | "production" | "open-source"
 
 const FILTER_OPTIONS: { value: FilterValue; label: string }[] = [
   { value: "all", label: "All" },
   { value: "production", label: "Production" },
-  { value: "full-stack", label: "Full-Stack" },
-  { value: "frontend", label: "Frontend" },
-  { value: "backend", label: "Backend" },
+  { value: "open-source", label: "Open Source" },
 ]
 
 const PRESET_OPTIONS: { value: CarouselPreset; label: string }[] = [
@@ -74,29 +59,42 @@ function getStatusBadge(status: ProjectStatus) {
 export function ProjectsSection() {
   const router = useRouter()
   const sectionRef = React.useRef<HTMLElement>(null)
-  const hasFilteredRef = React.useRef(false)
   const [filter, setFilter] = React.useState<FilterValue>("all")
   const [preset, setPreset] = React.useState<CarouselPreset>("cylinder")
   const [activeCarouselIndex, setActiveCarouselIndex] = React.useState(0)
+  const [jumpTarget, setJumpTarget] = React.useState<{
+    index: number
+    nonce: number
+  } | null>(null)
+
+  const filteredProjects = React.useMemo(() => {
+    if (filter === "all") return PROJECTS
+    if (filter === "production") {
+      return PROJECTS.filter((p) => p.category === "production")
+    }
+    return PROJECTS.filter((p) => p.category !== "production")
+  }, [filter])
 
   const carouselItems = React.useMemo<CircularCarouselItem[]>(
     () =>
-      PROJECTS.map((project) => ({
+      filteredProjects.map((project) => ({
         src: project.coverImage,
         alt: `${project.title} — ${project.tagline}`,
         title: project.title,
         subtitle: project.metric ?? project.tagline,
       })),
-    []
+    [filteredProjects]
   )
 
-  const activeCarouselProject = PROJECTS[activeCarouselIndex] ?? PROJECTS[0]
-  const activeStatusBadge = getStatusBadge(activeCarouselProject.status)
-
-  const filteredProjects = React.useMemo(() => {
-    if (filter === "all") return PROJECTS
-    return PROJECTS.filter((project) => project.category === filter)
-  }, [filter])
+  const safeIndex = Math.min(
+    activeCarouselIndex,
+    Math.max(filteredProjects.length - 1, 0)
+  )
+  const activeProject = filteredProjects[safeIndex] ?? filteredProjects[0]
+  const activeStatusBadge = getStatusBadge(activeProject.status)
+  const activeHasDemo = Boolean(
+    activeProject.media?.demoVideoUrl || activeProject.media?.externalDemoUrl
+  )
 
   useGSAP(
     () => {
@@ -106,12 +104,7 @@ export function ProjectsSection() {
           "[data-projects-heading]"
         )
         const stage = sectionRef.current?.querySelector("[data-carousel-stage]")
-        const cards = sectionRef.current?.querySelectorAll(
-          "[data-project-card]"
-        )
-        const posters = sectionRef.current?.querySelectorAll(
-          "[data-poster-parallax]"
-        )
+        const bar = sectionRef.current?.querySelector("[data-projects-bar]")
 
         if (heading) {
           gsap.fromTo(
@@ -152,83 +145,44 @@ export function ProjectsSection() {
           )
         }
 
-        if (cards && cards.length > 0) {
-          gsap.set(cards, { y: 64, scale: 0.94, opacity: 0 })
-          ScrollTrigger.batch(cards, {
-            start: "top 88%",
-            once: true,
-            onEnter: (batch) => {
-              gsap.to(batch, {
-                y: 0,
-                scale: 1,
-                opacity: 1,
-                duration: 0.8,
-                ease: "expo.out",
-                stagger: 0.12,
-                overwrite: true,
-                clearProps: "transform,opacity",
-              })
-            },
-          })
-        }
-
-        if (posters && posters.length > 0) {
-          for (const poster of posters) {
-            gsap.fromTo(
-              poster,
-              { yPercent: -6, scale: 1.08 },
-              {
-                yPercent: 6,
-                scale: 1.08,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: poster,
-                  start: "top bottom",
-                  end: "bottom top",
-                  scrub: true,
-                },
-              }
-            )
-          }
+        if (bar) {
+          gsap.fromTo(
+            bar,
+            { y: 24, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.7,
+              ease: "expo.out",
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: bar,
+                start: "top 88%",
+                once: true,
+              },
+            }
+          )
         }
       })
     },
     { scope: sectionRef }
   )
 
-  useGSAP(
-    () => {
-      if (!hasFilteredRef.current) {
-        hasFilteredRef.current = true
-        return
-      }
+  function handleFilterChange(value: string) {
+    if (!value) return
+    setFilter(value as FilterValue)
+    setActiveCarouselIndex(0)
+    setJumpTarget(null)
+  }
 
-      const mm = gsap.matchMedia()
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const cards = sectionRef.current?.querySelectorAll(
-          "[data-project-card]"
-        )
-        if (!cards || cards.length === 0) return
-
-        gsap.fromTo(
-          cards,
-          { y: 28, scale: 0.96, opacity: 0 },
-          {
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.45,
-            ease: "expo.out",
-            stagger: 0.06,
-            clearProps: "transform,opacity",
-          }
-        )
-
-        ScrollTrigger.refresh()
-      })
-    },
-    { scope: sectionRef, dependencies: [filter] }
-  )
+  function handleQuickJump(index: number) {
+    if (index === safeIndex) {
+      router.push(`/projects/${filteredProjects[index].id}`)
+      return
+    }
+    setActiveCarouselIndex(index)
+    setJumpTarget((prev) => ({ index, nonce: (prev?.nonce ?? 0) + 1 }))
+  }
 
   return (
     <section
@@ -250,30 +204,65 @@ export function ProjectsSection() {
               Shipped systems, products &amp; experiments.
             </h2>
             <p className="max-w-[60ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Spin the 3D showcase or browse the index below. Click any focused
-              project to open its full case study, demo video, and live preview.
+              Spin the 3D ring or pick a project pill below. Click the front
+              card to open its dedicated case study and demo video.
             </p>
+            <EngineerNote>
+              Consolidated into one unbounded 3D showcase—no duplicate grid.
+              Side clicks spin to focus; front clicks open full case studies.
+            </EngineerNote>
           </div>
 
-          <div className="flex flex-col items-start gap-2 md:items-end">
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
-              value={preset}
-              onValueChange={(value) => {
-                if (value) setPreset(value as CarouselPreset)
-              }}
-              aria-label="3D carousel layout preset"
-            >
-              {PRESET_OPTIONS.map((opt) => (
-                <ToggleGroupItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+          <div className="flex flex-col items-start gap-2.5 md:items-end">
+            <div className="flex flex-wrap items-center gap-2">
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                value={filter}
+                onValueChange={handleFilterChange}
+                aria-label="Filter projects in 3D carousel"
+              >
+                {FILTER_OPTIONS.map((opt) => {
+                  const count =
+                    opt.value === "all"
+                      ? PROJECTS.length
+                      : opt.value === "production"
+                        ? PROJECTS.filter((p) => p.category === "production")
+                            .length
+                        : PROJECTS.filter((p) => p.category !== "production")
+                            .length
+                  return (
+                    <ToggleGroupItem key={opt.value} value={opt.value}>
+                      <span>{opt.label}</span>
+                      <span className="font-mono text-[11px] tabular-nums opacity-70">
+                        {count}
+                      </span>
+                    </ToggleGroupItem>
+                  )
+                })}
+              </ToggleGroup>
+
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                value={preset}
+                onValueChange={(value) => {
+                  if (value) setPreset(value as CarouselPreset)
+                }}
+                aria-label="3D carousel geometry preset"
+              >
+                {PRESET_OPTIONS.map((opt) => (
+                  <ToggleGroupItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </div>
+
             <span className="font-mono text-[11px] text-muted-foreground">
-              Drag, scroll sideways, or click front card
+              Drag, trackpad scroll, or click any card
             </span>
           </div>
         </div>
@@ -281,13 +270,14 @@ export function ProjectsSection() {
 
       <div
         data-carousel-stage
-        className="relative h-[460px] w-full sm:h-[540px]"
+        className="relative h-[460px] w-full sm:h-[550px]"
       >
         <CircularCarousel
+          key={filter}
           items={carouselItems}
           preset={preset}
           intro="rise"
-          cardWidth={310}
+          cardWidth={320}
           aspectRatio={16 / 10}
           gap={30}
           speed={12}
@@ -295,18 +285,19 @@ export function ProjectsSection() {
           innerShade={0.68}
           cornerRadius={14}
           captions
+          focusRequest={jumpTarget}
           onChange={(index) => setActiveCarouselIndex(index)}
           onItemClick={(_, index) => {
-            if (index === activeCarouselIndex) {
-              router.push(`/projects/${PROJECTS[index].id}`)
+            if (index === safeIndex) {
+              router.push(`/projects/${filteredProjects[index].id}`)
             }
           }}
         />
       </div>
 
-      <div className="mx-auto max-w-6xl px-6 md:px-10">
-        <div className="mt-4 flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center">
-          <div className="flex flex-col gap-1.5">
+      <div className="mx-auto max-w-6xl px-6 md:px-10" data-projects-bar>
+        <div className="mt-4 flex flex-col justify-between gap-6 py-4 lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant="outline"
@@ -317,30 +308,43 @@ export function ProjectsSection() {
               >
                 {activeStatusBadge.label}
               </Badge>
-              {activeCarouselProject.metric && (
+              {activeProject.metric && (
                 <Badge variant="secondary" className="font-mono text-[11px]">
-                  {activeCarouselProject.metric}
+                  {activeProject.metric}
                 </Badge>
               )}
               <span className="font-mono text-xs text-muted-foreground">
-                {activeCarouselProject.role}
+                {activeProject.role} · {activeProject.year}
               </span>
             </div>
-            <div className="flex flex-wrap items-baseline gap-2.5">
-              <h3 className="text-lg font-semibold tracking-tight text-foreground">
-                {activeCarouselProject.title}
+
+            <div className="flex flex-col gap-1">
+              <h3 className="text-2xl font-bold tracking-tight text-foreground">
+                {activeProject.title}
               </h3>
-              <span className="text-sm text-muted-foreground">
-                {activeCarouselProject.tagline}
-              </span>
+              <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+                {activeProject.summary}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {activeProject.techStack.slice(0, 7).map((tech) => (
+                <Badge
+                  key={tech}
+                  variant="outline"
+                  className="font-mono text-[11px] text-muted-foreground"
+                >
+                  {tech}
+                </Badge>
+              ))}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {activeCarouselProject.repoUrl && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {activeProject.repoUrl && (
               <Button variant="ghost" size="sm" asChild>
                 <a
-                  href={activeCarouselProject.repoUrl}
+                  href={activeProject.repoUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -349,10 +353,10 @@ export function ProjectsSection() {
                 </a>
               </Button>
             )}
-            {activeCarouselProject.liveUrl && (
+            {activeProject.liveUrl && (
               <Button variant="outline" size="sm" asChild>
                 <a
-                  href={activeCarouselProject.liveUrl}
+                  href={activeProject.liveUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -361,220 +365,46 @@ export function ProjectsSection() {
                 </a>
               </Button>
             )}
-            <Button size="sm" asChild>
-              <Link href={`/projects/${activeCarouselProject.id}`}>
-                {activeCarouselProject.media?.demoVideoUrl ? (
+            <Button size="lg" asChild>
+              <Link href={`/projects/${activeProject.id}`}>
+                {activeHasDemo ? (
                   <Video data-icon="inline-start" />
                 ) : (
                   <ArrowRight data-icon="inline-start" />
                 )}
-                {activeCarouselProject.media?.demoVideoUrl
-                  ? "Watch Demo & Case Study"
-                  : "Open Case Study"}
+                {activeHasDemo ? "Watch Demo & Case Study" : "Open Case Study"}
               </Link>
             </Button>
           </div>
         </div>
 
-        <Separator className="my-8" />
+        <Separator className="my-5" />
 
-        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <h3 className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
-            Complete Project Index ({filteredProjects.length})
-          </h3>
-
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            size="sm"
-            value={filter}
-            onValueChange={(value) => {
-              if (value) setFilter(value as FilterValue)
-            }}
-            aria-label="Filter projects by category"
-            className="flex-wrap"
-          >
-            {FILTER_OPTIONS.map((opt) => {
-              const count =
-                opt.value === "all"
-                  ? PROJECTS.length
-                  : PROJECTS.filter((p) => p.category === opt.value).length
-              return (
-                <ToggleGroupItem key={opt.value} value={opt.value}>
-                  <span>{opt.label}</span>
-                  <span className="font-mono text-[11px] tabular-nums opacity-70">
-                    {count}
-                  </span>
-                </ToggleGroupItem>
-              )
-            })}
-          </ToggleGroup>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {filteredProjects.map((project) => {
-            const statusBadge = getStatusBadge(project.status)
-            const hasVideo = Boolean(project.media?.demoVideoUrl)
-            const hasPoster = Boolean(project.media?.posterImage)
-            const detailHref = `/projects/${project.id}`
-
+        <div
+          role="navigation"
+          aria-label="Quick-jump project selector"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {filteredProjects.map((project, index) => {
+            const isSelected = index === safeIndex
             return (
-              <article
+              <button
                 key={project.id}
-                data-project-card
-                className="flex will-change-transform"
+                type="button"
+                onClick={() => handleQuickJump(index)}
+                aria-current={isSelected ? "true" : undefined}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  isSelected
+                    ? "border-primary bg-primary/12 font-semibold text-primary"
+                    : "border-border bg-card/50 text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                )}
               >
-                <SpotlightCard className="flex w-full">
-                  <Card
-                    className={cn(
-                      "flex w-full flex-col justify-between transition-colors duration-150 hover:ring-primary/45",
-                      hasPoster && "pt-0"
-                    )}
-                  >
-                    {hasPoster && project.media?.posterImage && (
-                      <Link
-                        href={detailHref}
-                        aria-label={`Open ${project.title} case study and demo video`}
-                        className="group/poster relative aspect-video w-full overflow-hidden rounded-t-xl border-b border-border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <div
-                          data-poster-parallax
-                          className="relative size-full will-change-transform"
-                        >
-                          <Image
-                            src={project.media.posterImage}
-                            alt={`${project.title} preview screenshot`}
-                            fill
-                            sizes="(max-width: 768px) 100vw, 50vw"
-                            className="object-cover transition-transform duration-300 ease-[var(--ease-out-quart)] group-hover/poster:scale-[1.03]"
-                          />
-                        </div>
-                        <div className="absolute inset-0 bg-gradient-to-t from-background/85 via-background/20 to-transparent" />
-                        <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2">
-                          {hasVideo && (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-background/85 px-2.5 py-1 font-mono text-[11px] font-medium text-foreground backdrop-blur-sm">
-                              <Play className="size-3 fill-brand-secondary text-brand-secondary" />
-                              Demo Video Ready
-                            </span>
-                          )}
-                          {project.media?.supportsLivePreview &&
-                            project.liveUrl && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-background/85 px-2.5 py-1 font-mono text-[11px] text-muted-foreground backdrop-blur-sm">
-                                <Monitor className="size-3 text-primary" />
-                                Live Preview
-                              </span>
-                            )}
-                        </div>
-                      </Link>
-                    )}
-
-                    <CardHeader>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              "font-mono text-[11px]",
-                              statusBadge.className
-                            )}
-                          >
-                            {statusBadge.label}
-                          </Badge>
-                          {project.metric && (
-                            <Badge
-                              variant="secondary"
-                              className="font-mono text-[11px]"
-                            >
-                              {project.metric}
-                            </Badge>
-                          )}
-                        </div>
-                        <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                          {project.year}
-                        </span>
-                      </div>
-
-                      <CardTitle className="pt-1 text-xl font-semibold tracking-tight">
-                        <Link
-                          href={detailHref}
-                          className="transition-colors hover:text-primary focus-visible:underline focus-visible:outline-none"
-                        >
-                          {project.title}
-                        </Link>
-                      </CardTitle>
-                      <CardDescription>{project.tagline}</CardDescription>
-                    </CardHeader>
-
-                    <CardContent className="flex flex-1 flex-col justify-between gap-4">
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {project.summary}
-                      </p>
-
-                      <div className="flex flex-wrap gap-1.5">
-                        {project.techStack.slice(0, 6).map((tech) => (
-                          <Badge
-                            key={tech}
-                            variant="outline"
-                            className="font-mono text-[11px] text-muted-foreground"
-                          >
-                            {tech}
-                          </Badge>
-                        ))}
-                        {project.techStack.length > 6 && (
-                          <Badge
-                            variant="outline"
-                            className="font-mono text-[11px] text-muted-foreground"
-                          >
-                            +{project.techStack.length - 6}
-                          </Badge>
-                        )}
-                      </div>
-                    </CardContent>
-
-                    <CardFooter className="justify-between gap-2">
-                      <Button variant="ghost" size="sm" asChild>
-                        <Link href={detailHref}>
-                          {hasVideo ? (
-                            <Video data-icon="inline-start" />
-                          ) : (
-                            <ArrowRight data-icon="inline-start" />
-                          )}
-                          {hasVideo
-                            ? "Watch demo & case study"
-                            : "Open case study"}
-                        </Link>
-                      </Button>
-
-                      <div className="flex items-center gap-1.5">
-                        {project.repoUrl && (
-                          <Button variant="ghost" size="icon-sm" asChild>
-                            <a
-                              href={project.repoUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              aria-label={`${project.title} GitHub repository`}
-                            >
-                              <GitHubIcon />
-                            </a>
-                          </Button>
-                        )}
-                        {project.liveUrl && (
-                          <Button variant="outline" size="sm" asChild>
-                            <a
-                              href={project.liveUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              Live
-                              <ArrowUpRight data-icon="inline-end" />
-                            </a>
-                          </Button>
-                        )}
-                      </div>
-                    </CardFooter>
-                  </Card>
-                </SpotlightCard>
-              </article>
+                <span className="tabular-nums opacity-60">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span>{project.title}</span>
+              </button>
             )
           })}
         </div>

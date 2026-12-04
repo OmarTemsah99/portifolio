@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, Copy, Mail, MapPin, Phone } from "lucide-react"
 import { GitHubIcon, LinkedInIcon } from "@/components/brand-icons"
 import { DecryptedText } from "@/components/motion/decrypted-text"
 import { SpotlightCard } from "@/components/motion/spotlight-card"
+import { EngineerNote } from "@/components/providers/chaos-mode-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -146,6 +147,10 @@ export function ContactSection() {
             Currently exploring full-time Full-Stack and Senior Frontend
             engineering opportunities—on-site in Cairo or remote globally.
           </p>
+          <EngineerNote>
+            One-click clipboard copy works for both email and phone—or ping me
+            directly on LinkedIn.
+          </EngineerNote>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

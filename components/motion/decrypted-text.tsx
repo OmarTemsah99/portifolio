@@ -2,74 +2,801 @@
 
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
+export type DecryptedTextEffect = "scramble" | "flip" | "fade"
+export type DecryptedTextRevealDirection = "start" | "end" | "center" | "random"
+export type DecryptedTextAnimateOn = "view" | "hover" | "inViewHover" | "click"
+export type DecryptedTextClickMode = "once" | "toggle"
 
-const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_+#"
-
-interface DecryptedTextProps {
+export interface DecryptedTextProps extends Omit<
+  React.ComponentPropsWithoutRef<"span">,
+  "children"
+> {
   text: string
-  className?: string
   speed?: number
+  maxIterations?: number
+  sequential?: boolean
+  revealDirection?: DecryptedTextRevealDirection
+  useOriginalCharsOnly?: boolean
+  characters?: string
+  className?: string
+  parentClassName?: string
+  encryptedClassName?: string
+  animateOn?: DecryptedTextAnimateOn
+  clickMode?: DecryptedTextClickMode
+  effect?: DecryptedTextEffect
+  scrambleColor?: string
+  loop?: boolean
+  loopDelay?: number
+  hoverRadius?: number
 }
 
-export function DecryptedText({
+interface FrameState {
+  shown: string[]
+  revealed: boolean[]
+  tint: number[]
+  dim: number[]
+  squeeze: number[]
+}
+
+interface RunState {
+  forward: boolean
+  cycle: boolean
+  iteration: number
+  queue: Array<number | null>
+}
+
+interface FontMetrics {
+  font: string
+  spacing: number
+}
+
+interface CenterPoint {
+  x: number
+  y: number
+}
+
+interface WordGroup {
+  key: number
+  letters: number[]
+}
+
+interface EngineApi {
+  tick: () => void
+  paint: () => void
+  startRun: (
+    forward: boolean,
+    options?: { from?: boolean[]; cycle?: boolean; lead?: number }
+  ) => void
+  stopRun: () => void
+  ensureTicker: () => void
+  refit: () => void
+}
+
+const DEFAULT_CHARACTERS =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*()_+"
+
+const styles: Record<string, React.CSSProperties> = {
+  wrapper: {
+    display: "inline-block",
+    whiteSpace: "pre-wrap",
+  },
+  srOnly: {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    padding: 0,
+    margin: "-1px",
+    overflow: "hidden",
+    clip: "rect(0,0,0,0)",
+    whiteSpace: "nowrap",
+    border: 0,
+  },
+  word: {
+    whiteSpace: "nowrap",
+  },
+  cell: {
+    position: "relative",
+    display: "inline-block",
+  },
+  ghost: {
+    visibility: "hidden",
+  },
+  glyph: {
+    position: "absolute",
+    top: 0,
+    left: "50%",
+    transform: "translateX(-50%)",
+  },
+}
+
+const FADE_FLOOR = 0.16
+const FADE_PEAK = 0.62
+const FADE_LEAD = 6
+const SETTLE =
+  "color 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1)"
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
+
+const isSpace = (char: string) => /\s/.test(char)
+
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)
+
+const glyphWidths = new Map<string, Map<string, number>>()
+let measureContext: CanvasRenderingContext2D | null = null
+
+const readFont = (node: HTMLElement): FontMetrics => {
+  const style = window.getComputedStyle(node)
+  return {
+    font: `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`,
+    spacing: Number.parseFloat(style.letterSpacing) || 0,
+  }
+}
+
+const advance = (font: string, glyph: string): number => {
+  let widths = glyphWidths.get(font)
+  if (!widths) {
+    widths = new Map<string, number>()
+    glyphWidths.set(font, widths)
+  }
+  let width = widths.get(glyph)
+  if (width === undefined) {
+    measureContext =
+      measureContext || document.createElement("canvas").getContext("2d")
+    if (!measureContext) return 0
+    measureContext.font = font
+    width = measureContext.measureText(glyph).width
+    widths.set(glyph, width)
+  }
+  return width
+}
+
+const flipFrames = (angle: number, opacity: number): Keyframe[] => [
+  {
+    transform: `perspective(4em) translateZ(-0.42em) rotateX(${angle}deg) translateZ(0.42em)`,
+    opacity,
+  },
+  {
+    transform:
+      "perspective(4em) translateZ(-0.42em) rotateX(0deg) translateZ(0.42em)",
+    opacity: 1,
+  },
+]
+
+function buildInitialFrame(
+  chars: string[],
+  pool: string[],
+  startsHidden: boolean
+): FrameState {
+  const revealed = chars.map((char) => !startsHidden || isSpace(char))
+  return {
+    shown: chars.map((char, index) => {
+      if (revealed[index]) return char
+      const code = char.codePointAt(0) ?? 0
+      return pool[(code + index * 7) % pool.length] ?? char
+    }),
+    revealed,
+    tint: revealed.map((shown) => (shown ? 0 : 1)),
+    dim: revealed.map((shown) => (shown ? 1 : FADE_FLOOR)),
+    squeeze: revealed.map(() => 1),
+  }
+}
+
+function DecryptedTextInner({
   text,
-  className,
-  speed = 26,
+  speed = 50,
+  maxIterations = 10,
+  sequential = false,
+  revealDirection = "start",
+  useOriginalCharsOnly = false,
+  characters = DEFAULT_CHARACTERS,
+  className = "",
+  parentClassName = "",
+  encryptedClassName = "",
+  animateOn = "hover",
+  clickMode = "once",
+  effect = "scramble",
+  scrambleColor = "",
+  loop = false,
+  loopDelay = 2000,
+  hoverRadius = 0,
+  style: externalStyle,
+  ...props
 }: DecryptedTextProps) {
-  const ref = React.useRef<HTMLSpanElement>(null)
-  const [display, setDisplay] = React.useState(text)
-  const hasPlayedRef = React.useRef(false)
+  const chars = React.useMemo(() => Array.from(String(text ?? "")), [text])
+
+  const pool = React.useMemo(() => {
+    const letters = chars.filter((char) => !isSpace(char))
+    const source = useOriginalCharsOnly
+      ? Array.from(new Set(letters))
+      : Array.from(characters)
+    return source.length > 0 ? source : letters
+  }, [useOriginalCharsOnly, chars, characters])
+
+  const startsHidden =
+    animateOn === "click" || animateOn === "view" || animateOn === "inViewHover"
+  const hoverable = animateOn === "hover" || animateOn === "inViewHover"
+  const local = hoverable && hoverRadius > 0
+  const step = Math.max(16, speed)
+
+  const [frame, setFrame] = React.useState<FrameState>(() =>
+    buildInitialFrame(chars, pool, startsHidden)
+  )
+
+  const containerRef = React.useRef<HTMLSpanElement>(null)
+  const cellsRef = React.useRef<Array<HTMLSpanElement | null>>([])
+  const centersRef = React.useRef<Array<CenterPoint | null>>([])
+  const maskRef = React.useRef<boolean[]>(frame.revealed)
+  const heatRef = React.useRef<number[]>(chars.map(() => 0))
+  const warmRef = React.useRef(false)
+  const pointerRef = React.useRef<CenterPoint | null>(null)
+  const runRef = React.useRef<RunState | null>(null)
+  const timerRef = React.useRef<ReturnType<typeof setInterval> | null>(null)
+  const holdRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingRef = React.useRef<(() => void) | null>(null)
+  const visibleRef = React.useRef(true)
+  const targetRef = React.useRef(!startsHidden)
+  const playedRef = React.useRef(false)
+  const previousRef = React.useRef<FrameState>(frame)
+  const engineRef = React.useRef<EngineApi | null>(null)
+  const fontRef = React.useRef<FontMetrics | null>(null)
+
+  const revealOrder = () => {
+    const order: number[] = []
+    chars.forEach((char, index) => {
+      if (!isSpace(char)) order.push(index)
+    })
+    if (revealDirection === "end") return order.reverse()
+    if (revealDirection === "center") {
+      const middle = Math.floor(chars.length / 2)
+      return order.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))
+    }
+    if (revealDirection === "random") {
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        const tmp = order[i]
+        order[i] = order[j]
+        order[j] = tmp
+      }
+    }
+    return order
+  }
+
+  const fit = (index: number, glyph: string) => {
+    const node = containerRef.current
+    if (!fontRef.current && node) fontRef.current = readFont(node)
+    const metrics = fontRef.current
+    if (!metrics) return 1
+    const room = advance(metrics.font, chars[index] ?? glyph) + metrics.spacing
+    const need = advance(metrics.font, glyph) + metrics.spacing
+    return need > room + 0.01
+      ? Math.round(Math.max(0.05, room / need) * 1000) / 1000
+      : 1
+  }
+
+  const paint = () => {
+    const mask = maskRef.current
+    const heat = heatRef.current
+    const run = runRef.current
+    const ranks =
+      run?.forward && sequential
+        ? new Map<number, number>(
+            run.queue
+              .map((idx, rank): [number | null, number] => [idx, rank])
+              .filter((entry): entry is [number, number] => entry[0] !== null)
+          )
+        : null
+    const ramp =
+      run?.forward && !sequential
+        ? Math.min(1, run.iteration / Math.max(1, maxIterations))
+        : 0
+
+    const next: FrameState = {
+      shown: [],
+      revealed: [],
+      tint: [],
+      dim: [],
+      squeeze: [],
+    }
+
+    chars.forEach((char, index) => {
+      const blank = isSpace(char)
+      const hot = blank ? 0 : heat[index] || 0
+      const hidden = !blank && !mask[index]
+      const scrambled = hidden || (hot > 0 && Math.random() < hot * 2)
+
+      const glyph = scrambled
+        ? (pool[Math.floor(Math.random() * pool.length)] ?? char)
+        : char
+      next.revealed.push(!scrambled)
+      next.shown.push(glyph)
+      next.squeeze.push(scrambled ? fit(index, glyph) : 1)
+
+      if (!scrambled) {
+        next.tint.push(0)
+        next.dim.push(1)
+      } else if (!hidden) {
+        const level = Math.min(1, hot * 1.5)
+        next.tint.push(level)
+        next.dim.push(1 - (1 - FADE_FLOOR) * level)
+      } else {
+        const rank = ranks?.get(index)
+        const lift =
+          rank === undefined ? ramp : Math.max(0, 1 - rank / FADE_LEAD)
+        next.tint.push(1)
+        next.dim.push(FADE_FLOOR + (FADE_PEAK - FADE_FLOOR) * lift)
+      }
+    })
+
+    setFrame(next)
+  }
+
+  const refit = () => {
+    setFrame((previous) => ({
+      ...previous,
+      squeeze: previous.shown.map((glyph, index) =>
+        previous.revealed[index] ? 1 : fit(index, glyph)
+      ),
+    }))
+  }
+
+  const stopTicker = () => {
+    if (timerRef.current !== null) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+  }
+
+  const ensureTicker = () => {
+    if (timerRef.current !== null) return
+    timerRef.current = setInterval(() => engineRef.current?.tick(), step)
+  }
+
+  const stopRun = () => {
+    runRef.current = null
+    if (holdRef.current !== null) {
+      clearTimeout(holdRef.current)
+      holdRef.current = null
+    }
+    pendingRef.current = null
+  }
+
+  const schedule = (task: () => void, delay: number) => {
+    if (holdRef.current !== null) {
+      clearTimeout(holdRef.current)
+    }
+    holdRef.current = setTimeout(() => {
+      holdRef.current = null
+      if (visibleRef.current) task()
+      else pendingRef.current = task
+    }, delay)
+  }
+
+  const startRun: EngineApi["startRun"] = (
+    forward,
+    { from, cycle = false, lead = 0 } = {}
+  ) => {
+    stopRun()
+    targetRef.current = forward
+    if (from) maskRef.current = from
+
+    if (prefersReducedMotion()) {
+      maskRef.current = chars.map((char) => forward || isSpace(char))
+      paint()
+      return
+    }
+
+    const mask = maskRef.current
+    const order = forward ? revealOrder() : revealOrder().reverse()
+    const queue = sequential
+      ? order.filter((index) => mask[index] !== forward)
+      : []
+
+    runRef.current = {
+      forward,
+      cycle,
+      iteration: 0,
+      queue: [...new Array<null>(lead).fill(null), ...queue],
+    }
+    paint()
+    ensureTicker()
+  }
+
+  const finishRun = (run: RunState) => {
+    if (!loop) return
+    if (run.forward) {
+      schedule(
+        () => engineRef.current?.startRun(false, { cycle: true }),
+        Math.max(0, loopDelay)
+      )
+    } else if (run.cycle) {
+      startRun(true, {
+        cycle: true,
+        lead: sequential ? Math.max(2, Math.round(320 / step)) : 0,
+      })
+    }
+  }
+
+  const warm = () => {
+    const heat = heatRef.current
+    const pointer = pointerRef.current
+    const box =
+      pointer && containerRef.current
+        ? containerRef.current.getBoundingClientRect()
+        : null
+    const cool = 1 / Math.max(1, maxIterations)
+    let active = false
+
+    chars.forEach((char, index) => {
+      if (isSpace(char)) return
+      let target = 0
+      const center = centersRef.current[index]
+      if (box && center && pointer) {
+        const distance =
+          Math.hypot(
+            box.left + center.x - pointer.x,
+            box.top + center.y - pointer.y
+          ) / Math.max(1, hoverRadius)
+        if (distance < 1) {
+          target = 1 - distance * distance * (3 - 2 * distance)
+        }
+      }
+      const value = Math.max((heat[index] || 0) - cool, target)
+      heat[index] = value > 0.001 ? value : 0
+      if (heat[index] > 0) active = true
+    })
+
+    warmRef.current = active
+  }
+
+  const tick = () => {
+    const run = runRef.current
+
+    if (run) {
+      run.iteration += 1
+      let mask = maskRef.current
+      let done: boolean
+
+      if (sequential) {
+        const index = run.queue.shift()
+        if (index !== undefined && index !== null) {
+          mask = mask.slice()
+          mask[index] = run.forward
+        }
+        done = run.queue.length === 0
+      } else if (run.forward) {
+        done = run.iteration >= maxIterations
+        if (done) mask = chars.map(() => true)
+      } else {
+        const visible: number[] = []
+        mask.forEach((shown, index) => {
+          if (shown && !isSpace(chars[index] ?? "")) visible.push(index)
+        })
+        const hideCount = Math.max(
+          1,
+          Math.ceil(
+            chars.filter((char) => !isSpace(char)).length /
+              Math.max(1, maxIterations)
+          )
+        )
+        mask = mask.slice()
+        for (let i = 0; i < hideCount && visible.length > 0; i++) {
+          const picked = visible.splice(
+            Math.floor(Math.random() * visible.length),
+            1
+          )[0]
+          if (picked !== undefined) mask[picked] = false
+        }
+        done = visible.length === 0 || run.iteration >= maxIterations
+        if (done) mask = chars.map((char) => isSpace(char))
+      }
+
+      maskRef.current = mask
+      if (done) {
+        runRef.current = null
+        finishRun(run)
+      }
+    }
+
+    if (local) warm()
+    else warmRef.current = false
+
+    paint()
+    if (!runRef.current && !warmRef.current) stopTicker()
+  }
+
+  const measure = () => {
+    const node = containerRef.current
+    if (!node) return
+    const box = node.getBoundingClientRect()
+    centersRef.current = chars.map((char, index) => {
+      const cell = cellsRef.current[index]
+      if (isSpace(char) || !cell) return null
+      const rect = cell.getBoundingClientRect()
+      return {
+        x: rect.left - box.left + rect.width / 2,
+        y: rect.top - box.top + rect.height / 2,
+      }
+    })
+  }
+
+  useIsomorphicLayoutEffect(() => {
+    engineRef.current = {
+      tick,
+      paint,
+      startRun,
+      stopRun,
+      ensureTicker,
+      refit,
+    }
+  })
 
   React.useEffect(() => {
-    const node = ref.current
-    if (!node) return
+    return () => {
+      if (timerRef.current !== null) clearInterval(timerRef.current)
+      if (holdRef.current !== null) clearTimeout(holdRef.current)
+    }
+  }, [])
 
-    const reduced =
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
-    if (reduced) return
+  React.useEffect(() => {
+    const node = containerRef.current
+    if (!node || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(() => {
+      const metrics = readFont(node)
+      glyphWidths.delete(metrics.font)
+      fontRef.current = metrics
+      engineRef.current?.refit()
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
 
-    let timer: ReturnType<typeof setInterval> | undefined
+  React.useEffect(() => {
+    if (timerRef.current === null) return
+    clearInterval(timerRef.current)
+    timerRef.current = null
+    engineRef.current?.ensureTicker()
+  }, [step])
+
+  React.useEffect(() => {
+    if (loop) return
+    if (holdRef.current !== null) {
+      clearTimeout(holdRef.current)
+      holdRef.current = null
+    }
+    pendingRef.current = null
+  }, [loop])
+
+  React.useEffect(() => {
+    const viewTrigger = animateOn === "view" || animateOn === "inViewHover"
+    if (!viewTrigger && !loop) return
+    const node = containerRef.current
+    if (!node || typeof IntersectionObserver === "undefined") return
+
+    if (prefersReducedMotion() && viewTrigger && !playedRef.current) {
+      playedRef.current = true
+      const timer = setTimeout(() => {
+        engineRef.current?.startRun(true)
+      }, 0)
+      return () => clearTimeout(timer)
+    }
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting || hasPlayedRef.current) return
-        hasPlayedRef.current = true
-        observer.disconnect()
-
-        let iteration = 0
-        timer = setInterval(() => {
-          iteration += 0.65
-          const next = text
-            .split("")
-            .map((char, index) => {
-              if (char === " " || char === "/" || char === "&") return char
-              if (index < iteration) return text[index]
-              return GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
-            })
-            .join("")
-          setDisplay(next)
-
-          if (iteration >= text.length) {
-            if (timer) clearInterval(timer)
-            setDisplay(text)
-          }
-        }, speed)
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting)
+        visibleRef.current = visible
+        if (!visible) return
+        if (viewTrigger && !playedRef.current) {
+          playedRef.current = true
+          engineRef.current?.startRun(true)
+        }
+        const resume = pendingRef.current
+        pendingRef.current = null
+        resume?.()
+        if (!loop) observer.disconnect()
       },
-      { threshold: 0.2 }
+      { threshold: 0.1 }
     )
-
     observer.observe(node)
-
     return () => {
       observer.disconnect()
-      if (timer) clearInterval(timer)
+      visibleRef.current = true
     }
-  }, [text, speed])
+  }, [animateOn, loop])
+
+  useIsomorphicLayoutEffect(() => {
+    const previous = previousRef.current
+    previousRef.current = frame
+    if (
+      effect !== "flip" ||
+      previous.shown === frame.shown ||
+      prefersReducedMotion()
+    ) {
+      return
+    }
+    frame.revealed.forEach((revealed, index) => {
+      const node = cellsRef.current[index]
+      if (
+        !node ||
+        typeof node.animate !== "function" ||
+        isSpace(chars[index] ?? " ")
+      ) {
+        return
+      }
+      if (!revealed) {
+        node.animate(flipFrames(58 + Math.random() * 26, 0.3), {
+          duration: Math.min(step * 0.92, 240),
+          easing: "cubic-bezier(0.3, 0.7, 0.4, 1)",
+        })
+      } else if (previous.revealed[index] === false) {
+        node.animate(flipFrames(90, 0), {
+          duration: Math.min(Math.max(step * 7, 360), 760),
+          easing: "cubic-bezier(0.34, 1.45, 0.64, 1)",
+        })
+      }
+    })
+  }, [frame, effect, chars, step])
+
+  const trackPointer = (event: React.MouseEvent<HTMLSpanElement>) => {
+    if (prefersReducedMotion()) return
+    if (!pointerRef.current) measure()
+    pointerRef.current = { x: event.clientX, y: event.clientY }
+    ensureTicker()
+  }
+
+  const handleMouseEnter = (event: React.MouseEvent<HTMLSpanElement>) => {
+    if (local) {
+      trackPointer(event)
+      return
+    }
+    if (runRef.current) return
+    startRun(true, { from: chars.map((char) => isSpace(char)) })
+  }
+
+  const handleMouseMove = (event: React.MouseEvent<HTMLSpanElement>) => {
+    if (local) trackPointer(event)
+  }
+
+  const handleMouseLeave = () => {
+    if (local) {
+      pointerRef.current = null
+      return
+    }
+    stopRun()
+    targetRef.current = true
+    maskRef.current = chars.map(() => true)
+    paint()
+    if (loop && animateOn === "inViewHover") {
+      schedule(
+        () => engineRef.current?.startRun(false, { cycle: true }),
+        Math.max(0, loopDelay)
+      )
+    }
+  }
+
+  const handleClick = () => {
+    if (clickMode === "toggle") {
+      startRun(!targetRef.current)
+      return
+    }
+    if (!targetRef.current) startRun(true)
+  }
+
+  const groups = React.useMemo(() => {
+    const result: Array<string | WordGroup> = []
+    let word: WordGroup | null = null
+    chars.forEach((char, index) => {
+      if (isSpace(char)) {
+        result.push(char)
+        word = null
+        return
+      }
+      if (!word) {
+        word = { key: index, letters: [] }
+        result.push(word)
+      }
+      word.letters.push(index)
+    })
+    return result
+  }, [chars])
+
+  const tinted = Boolean(scrambleColor)
+  const fading = effect === "fade"
+  const flipping = effect === "flip"
+  const settles = tinted || fading
+
+  const glyphStyle = (index: number): React.CSSProperties => {
+    const squeeze = frame.squeeze[index] ?? 1
+    return squeeze < 1
+      ? { ...styles.glyph, transform: `translateX(-50%) scaleX(${squeeze})` }
+      : styles.glyph
+  }
+
+  const cellStyle = (index: number, revealed: boolean): React.CSSProperties => {
+    const style: React.CSSProperties =
+      revealed && !flipping ? {} : { ...styles.cell }
+    if (settles) {
+      style.transition = revealed
+        ? SETTLE
+        : `color 0.12s linear, opacity ${step}ms linear`
+    }
+    if (tinted && !revealed) {
+      const amount = Math.round((frame.tint[index] ?? 1) * 100)
+      style.color =
+        amount >= 100
+          ? scrambleColor
+          : `color-mix(in srgb, ${scrambleColor} ${amount}%, currentColor)`
+    }
+    if (fading) {
+      style.opacity = revealed ? 1 : (frame.dim[index] ?? FADE_FLOOR)
+    }
+    return style
+  }
+
+  const animateProps = hoverable
+    ? {
+        onMouseEnter: handleMouseEnter,
+        onMouseMove: handleMouseMove,
+        onMouseLeave: handleMouseLeave,
+      }
+    : animateOn === "click"
+      ? { onClick: handleClick }
+      : {}
 
   return (
-    <span ref={ref} className={cn(className)}>
-      {display}
+    <span
+      className={parentClassName}
+      ref={containerRef}
+      style={{ ...styles.wrapper, ...externalStyle }}
+      {...animateProps}
+      {...props}
+    >
+      <span style={styles.srOnly}>{chars.join("")}</span>
+
+      <span aria-hidden="true">
+        {groups.map((group) =>
+          typeof group === "string" ? (
+            group
+          ) : (
+            <span key={group.key} style={styles.word}>
+              {group.letters.map((index) => {
+                const char = chars[index]
+                const revealed = frame.revealed[index] ?? true
+                return (
+                  <span
+                    key={index}
+                    ref={(node) => {
+                      cellsRef.current[index] = node
+                    }}
+                    className={revealed ? className : encryptedClassName}
+                    style={cellStyle(index, revealed)}
+                  >
+                    {revealed ? (
+                      char
+                    ) : (
+                      <>
+                        <span style={styles.ghost}>{char}</span>
+                        <span style={glyphStyle(index)}>
+                          {frame.shown[index] ?? char}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                )
+              })}
+            </span>
+          )
+        )}
+      </span>
     </span>
   )
 }
+
+export function DecryptedText(props: DecryptedTextProps) {
+  const resetKey = `${props.animateOn ?? "hover"}:${props.text}:${String(props.useOriginalCharsOnly ?? false)}:${props.characters ?? ""}`
+  return <DecryptedTextInner key={resetKey} {...props} />
+}
+
+export default DecryptedText

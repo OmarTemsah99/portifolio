@@ -1,12 +1,14 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import { ArrowDownRight, ArrowUpRight, Download, MapPin } from "lucide-react"
 
 import { GitHubIcon, LinkedInIcon } from "@/components/brand-icons"
+import { OrbitSvgIcon } from "@/components/motion/animated-icons"
+import { AnimatedLogo } from "@/components/motion/animated-logo"
 import { CountUp } from "@/components/motion/count-up"
 import { SpotlightCard } from "@/components/motion/spotlight-card"
+import { EngineerNote } from "@/components/providers/chaos-mode-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -192,7 +194,7 @@ export function HeroSection() {
       id="top"
       ref={heroRef}
       aria-labelledby="hero-heading"
-      className="relative overflow-hidden border-b border-border py-20 md:py-28 lg:py-32"
+      className="relative overflow-hidden border-b border-border py-16 md:py-24 lg:py-28"
     >
       <div
         ref={gridRef}
@@ -227,13 +229,16 @@ export function HeroSection() {
           <div className="flex flex-col gap-3">
             <p
               data-hero-item
-              className="font-mono text-xs tracking-wider text-primary uppercase"
+              className="inline-flex items-center gap-2 font-mono text-xs tracking-wider text-primary uppercase"
             >
-              {SITE.name} · {SITE.role}
+              <OrbitSvgIcon />
+              <span>
+                {SITE.name} · {SITE.role}
+              </span>
             </p>
             <h1
               id="hero-heading"
-              className="text-[clamp(2.35rem,5.5vw,4.5rem)] leading-[1.03] font-bold tracking-tight text-balance text-foreground"
+              className="text-[clamp(2.45rem,5.6vw,4.7rem)] leading-[1.01] font-bold tracking-tight text-balance text-foreground"
             >
               <span className="block overflow-hidden">
                 <span data-hero-line className="block will-change-transform">
@@ -257,6 +262,12 @@ export function HeroSection() {
           >
             {SITE.hero.lead}
           </p>
+
+          <EngineerNote>
+            Press <kbd className="font-semibold text-foreground">N</kbd> anytime
+            to toggle margin notes. &ldquo;Temsah&rdquo; means crocodile in
+            Arabic—hence the OTT crocodile emblem on the right.
+          </EngineerNote>
 
           <div
             className="flex flex-wrap items-center gap-3 pt-1"
@@ -327,26 +338,63 @@ export function HeroSection() {
             <SpotlightCard>
               <Card className="border-border/80 bg-card/90 shadow-2xl shadow-primary/5 backdrop-blur-sm">
                 <CardHeader className="gap-3">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex size-11 items-center justify-center rounded-lg border border-border bg-background p-1.5">
-                        <Image
-                          src="/logo.webp"
-                          alt={`${SITE.monogram} brand mark`}
-                          width={36}
-                          height={20}
-                          priority
-                          className="h-5 w-auto object-contain"
-                        />
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="font-mono text-xs text-brand-secondary uppercase">
-                          System Dossier
-                        </span>
-                        <CardTitle className="text-sm font-semibold">
-                          {SITE.fullName}
-                        </CardTitle>
-                      </div>
+                  <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-background/80 px-6 py-6">
+                    <svg
+                      viewBox="0 0 280 140"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 size-full text-border/70"
+                    >
+                      <circle
+                        cx="140"
+                        cy="70"
+                        r="56"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeDasharray="3 4"
+                      />
+                      <circle
+                        cx="140"
+                        cy="70"
+                        r="88"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeOpacity="0.45"
+                      />
+                      <line
+                        x1="0"
+                        y1="70"
+                        x2="280"
+                        y2="70"
+                        stroke="currentColor"
+                        strokeOpacity="0.45"
+                      />
+                      <line
+                        x1="140"
+                        y1="0"
+                        x2="140"
+                        y2="140"
+                        stroke="currentColor"
+                        strokeOpacity="0.45"
+                      />
+                    </svg>
+
+                    <AnimatedLogo
+                      variant="hero"
+                      className="relative z-10 max-w-[210px]"
+                    />
+                    <span className="relative z-10 mt-2 font-mono text-[10px] tracking-widest text-muted-foreground uppercase">
+                      Hover monogram · Specimen {SITE.monogram}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <div>
+                      <span className="font-mono text-[11px] text-brand-secondary uppercase">
+                        System Dossier
+                      </span>
+                      <CardTitle className="text-sm font-semibold">
+                        {SITE.fullName}
+                      </CardTitle>
                     </div>
                     <Badge variant="secondary" className="font-mono">
                       {SITE.monogram}
@@ -360,7 +408,7 @@ export function HeroSection() {
                 <CardContent className="flex flex-col gap-4">
                   <Separator />
 
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-2">
                     {SITE.hero.stackProgression.map((step) => (
                       <div
                         key={step.layer}
@@ -398,7 +446,7 @@ export function HeroSection() {
                     </div>
                     <div className="flex flex-col gap-0.5 rounded-lg bg-muted/50 px-2.5 py-2">
                       <span className="font-mono text-base font-bold text-foreground tabular-nums">
-                        <CountUp to={8} />
+                        <CountUp to={9} />
                       </span>
                       <span className="text-[11px] leading-tight text-muted-foreground">
                         {SITE.hero.metrics[2].label}
@@ -410,7 +458,7 @@ export function HeroSection() {
                     href="#projects"
                     className="inline-flex items-center justify-between rounded-lg border border-border bg-background/70 px-3 py-2 font-mono text-xs text-foreground transition-colors hover:border-primary/50 hover:text-primary"
                   >
-                    <span>Inspect LogyxCode_ &amp; Thruoo demos</span>
+                    <span>Spin 3D project showcase</span>
                     <ArrowUpRight className="size-3.5" />
                   </a>
                 </CardContent>

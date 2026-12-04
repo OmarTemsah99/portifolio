@@ -41,6 +41,7 @@ export interface CircularCarouselProps {
   innerShade?: number
   cornerRadius?: number
   captions?: boolean
+  focusRequest?: { index: number; nonce: number } | null
   onChange?: (index: number) => void
   onItemClick?: (item: CircularCarouselItem, index: number) => void
   className?: string
@@ -291,6 +292,7 @@ export function CircularCarousel({
   innerShade = 0.6,
   cornerRadius = 12,
   captions = false,
+  focusRequest = null,
   onChange,
   onItemClick,
   className = "",
@@ -867,6 +869,11 @@ export function CircularCarousel({
     state.holdUntil = performance.now() + 2800
     wakeRef.current()
   }, [])
+
+  React.useEffect(() => {
+    if (!focusRequest) return
+    focusIndex(focusRequest.index)
+  }, [focusRequest, focusIndex])
 
   const stepBy = React.useCallback((delta: number) => {
     const state = stateRef.current
